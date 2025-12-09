@@ -1,7 +1,7 @@
 """Terminal-based conversation with OpenAI health assistant."""
 
 import json
-from openai_lib import ConversationHistory, send_message
+from openai_lib import ConversationHistory, send_message, stream_message
 from system_prompt import system_prompt
 from functions import (
     PATIENT_INFO_TOOL,
@@ -10,40 +10,53 @@ from functions import (
     handle_collect_insurance_info,
     patient,
 )
-
-
-def print_patient_data():
-    """Print the currently collected patient data."""
-    filled_fields = patient.get_filled_fields()
-    if not filled_fields:
-        print("No data collected yet.")
-    else:
-        for key, value in filled_fields.items():
-            print(f"  {key}: {value}")
+from ui import (
+    get_user_input,
+    show_loading,
+    stream_response,
+    print_panel,
+    print_status,
+    print_header,
+    print_patient_data_table,
+    print_welcome_message,
+    print_exit_message,
+    print_section_title,
+)
 
 
 def main():
-    """Run the main conversation loop."""
+    """Run the main conversation loop with enhanced UI."""
     
     conversation = ConversationHistory(system_prompt=system_prompt)
     
-    print("=== Health AI Assistant ===")
-    print("Type 'exit' to end the conversation.")
-    print("Type 'status' to view collected patient data.\n")
-    print("Assistant: Hello! How can I assist you with your health today? Do you need to schedule an appointment? 😊")
+    # Print welcome message
+    print_welcome_message()
+    
+    # Show initial greeting
+    greeting = "Hello! How can I assist you with your health today? Do you need to schedule an appointment? 😊"
+    print_panel(greeting, title="Assistant", style="cyan")
+    
+    print_header("Health AI Assistant")
+    print_status("Type 'exit' to end conversation | Type 'status' to view collected data", status="info")
+    print()
     
     while True:
-        user_input = input("You: ").strip()
+        # Get user input with colored prompt
+        user_input = get_user_input(prompt="You")
         
+        # Handle special commands
         if user_input.lower() == "exit":
-            print("\n=== Final Collected Data ===")
-            print_patient_data()
-            print("\nGoodbye!")
+            filled_data = patient.get_filled_fields()
+            print_exit_message(filled_data)
             break
         
         if user_input.lower() == "status":
-            print("\n=== Current Collected Data ===")
-            print_patient_data()
+            print_section_title("Current Collected Data")
+            filled_data = patient.get_filled_fields()
+            if filled_data:
+                print_patient_data_table(filled_data)
+            else:
+                print_status("No data collected yet.", status="warning")
             print()
             continue
         
@@ -53,51 +66,67 @@ def main():
         # Add user message to history
         conversation.add_user_message(user_input)
         
-        # Get assistant response with tools
-        response_message = send_message(
-            conversation.get_messages(),
-            tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL]
-        )
+        # Show loading spinner while getting response
+        spinner = show_loading("Getting response...")
+        spinner.start()
         
-        # Check if the assistant wants to call a function
-        if response_message.tool_calls:
-            # Add the assistant's message with tool calls to history
-            conversation.add_assistant_with_tool_calls(response_message)
-            
-            # Process each tool call
-            for tool_call in response_message.tool_calls:
-                function_name = tool_call.function.name
-                function_args = json.loads(tool_call.function.arguments)
-                
-                # Execute the function
-                if function_name == "collect_patient_info":
-                    result = handle_collect_patient_info(function_args)
-                elif function_name == "collect_insurance_info":
-                    result = handle_collect_insurance_info(function_args)
-                else:
-                    result = f"Unknown function: {function_name}"
-                
-                # Print collected data for debugging
-                print(f"\n[DEBUG] Collected: {function_args}")
-                
-                # Add the function result to conversation
-                conversation.add_tool_message(tool_call.id, result)
-            
-            # Get a new response from the assistant after function execution
+        try:
+            # Get assistant response with tools
             response_message = send_message(
                 conversation.get_messages(),
                 tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL]
             )
+            
+            spinner.stop()
+            
+            # Check if the assistant wants to call a function
+            if response_message.tool_calls:
+                # Add the assistant's message with tool calls to history
+                conversation.add_assistant_with_tool_calls(response_message)
+                
+                # Process each tool call
+                for tool_call in response_message.tool_calls:
+                    function_name = tool_call.function.name
+                    function_args = json.loads(tool_call.function.arguments)
+                    
+                    # Execute the function
+                    if function_name == "collect_patient_info":
+                        result = handle_collect_patient_info(function_args)
+                    elif function_name == "collect_insurance_info":
+                        result = handle_collect_insurance_info(function_args)
+                    else:
+                        result = f"Unknown function: {function_name}"
+                    
+                    # Add the function result to conversation
+                    conversation.add_tool_message(tool_call.id, result)
+                
+                # Get a new response from the assistant after function execution
+                spinner.start()
+                response_message = send_message(
+                    conversation.get_messages(),
+                    tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL]
+                )
+                spinner.stop()
+            
+            # Stream response with typewriter effect
+            print()
+            assistant_text = stream_response(
+                stream_message(conversation.get_messages()),
+                style="cyan",
+                panel=True,
+                panel_title="Assistant"
+            )
+            
+            # Add assistant response to history
+            conversation.add_assistant_message(assistant_text)
+            print()
         
-        # Display assistant response
-        print("Assistant: ", end="", flush=True)
-        assistant_text = response_message.content or ""
-        print(assistant_text)
-        
-        # Add assistant response to history
-        conversation.add_assistant_message(assistant_text)
-        print()
+        except Exception as e:
+            spinner.stop()
+            print_status(f"Error: {str(e)}", status="error")
+            print()
 
 
 if __name__ == "__main__":
     main()
+

@@ -1,7 +1,7 @@
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from dotenv import load_dotenv
-from typing import Optional
+from typing import Optional, Generator
 import os
 
 load_dotenv()
@@ -39,6 +39,47 @@ def send_message(
     
     response = client.chat.completions.create(**kwargs)
     return response.choices[0].message
+
+
+def stream_message(
+    messages: list[ChatCompletionMessageParam],
+    model: str = "gpt-4.1-nano",
+    temperature: float = 0.5,
+    max_tokens: Optional[int] = None,
+    tools: Optional[list] = None,
+) -> Generator[str, None, None]:
+    """Stream messages from OpenAI and yield text chunks.
+    
+    Note: Streaming with function calls will still receive the full response.
+    Only the final conversational response will be streamed.
+    
+    Args:
+        messages: List of chat messages
+        model: Model to use
+        temperature: Temperature setting
+        max_tokens: Max tokens for response
+        tools: Tools/functions available to the model
+        
+    Yields:
+        Text chunks from the response
+    """
+    client = get_client()
+    
+    kwargs = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "stream": True,
+    }
+    
+    if tools:
+        kwargs["tools"] = tools
+    
+    with client.chat.completions.create(**kwargs) as stream:
+        for chunk in stream:
+            if chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
 
 
 class ConversationHistory:

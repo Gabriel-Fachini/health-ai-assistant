@@ -1,0 +1,317 @@
+"""Terminal UI components for the Health AI Assistant."""
+
+import sys
+import time
+from typing import Optional
+from rich.console import Console
+from rich.panel import Panel
+from rich.text import Text
+from rich.table import Table
+from rich.markdown import Markdown
+from yaspin import yaspin
+
+# Initialize rich console for all UI operations
+console = Console()
+
+# ============================================================
+# COLORS AND STYLES
+# ============================================================
+
+COLORS = {
+    "primary": "cyan",
+    "success": "green",
+    "warning": "yellow",
+    "error": "red",
+    "accent": "magenta",
+    "neutral": "white",
+}
+
+
+# ============================================================
+# SPINNER UTILITIES
+# ============================================================
+
+def show_loading(text: str = "Loading...") -> yaspin:
+    """Create and return a loading spinner.
+    
+    Args:
+        text: Text to display while loading
+        
+    Returns:
+        yaspin spinner instance
+    """
+    spinner = yaspin(text=text, spinner="dots", color=COLORS["primary"])
+    return spinner
+
+
+# ============================================================
+# INPUT UTILITIES
+# ============================================================
+
+def get_user_input(prompt: str = "You") -> str:
+    """Get colored user input with a panel.
+    
+    Args:
+        prompt: The prompt label
+        
+    Returns:
+        User input string
+    """
+    # Create styled prompt
+    prompt_text = Text(f"{prompt}: ", style=f"bold {COLORS['primary']}")
+    user_input = console.input(prompt_text)
+    return user_input
+
+
+# ============================================================
+# TEXT DISPLAY WITH TYPEWRITER ANIMATION
+# ============================================================
+
+def typewriter_print(
+    text: str,
+    delay: float = 0.02,
+    style: Optional[str] = None,
+    panel: bool = False,
+    panel_title: str = "Assistant",
+) -> None:
+    """Print text with typewriter animation effect.
+    
+    Args:
+        text: Text to display
+        delay: Delay between characters in seconds
+        style: Rich style to apply
+        panel: Whether to wrap in a panel
+        panel_title: Title for the panel if panel=True
+    """
+    if panel:
+        # For panel output, render the full text first, then animate
+        styled_text = Text(text, style=style) if style else Text(text)
+        panel_obj = Panel(
+            styled_text,
+            title=panel_title,
+            border_style=COLORS["primary"],
+            expand=False,
+        )
+        console.print(panel_obj)
+    else:
+        # Character-by-character animation
+        for char in text:
+            console.print(char, end="", style=style)
+            sys.stdout.flush()
+            time.sleep(delay)
+        console.print()  # New line at the end
+
+
+def stream_response(
+    text_generator,
+    style: Optional[str] = None,
+    panel: bool = True,
+    panel_title: str = "Assistant",
+) -> str:
+    """Print streamed response with typewriter animation in a panel.
+    
+    Args:
+        text_generator: Generator yielding text chunks
+        style: Rich style to apply
+        panel: Whether to wrap in a panel
+        panel_title: Title for the panel if panel=True
+        
+    Returns:
+        The full text that was streamed
+    """
+    from rich.live import Live
+    
+    full_text = ""
+    
+    # Stream text with animation and real-time panel update
+    with Live(
+        Text("", style=style),
+        console=console,
+        refresh_per_second=60,
+        transient=False,
+    ) as live:
+        for chunk in text_generator:
+            full_text += chunk
+            # Update the live display with the accumulated text
+            styled_text = Text(full_text, style=style)
+            if panel:
+                panel_obj = Panel(
+                    styled_text,
+                    title=panel_title,
+                    border_style=COLORS["primary"],
+                    expand=False,
+                )
+                live.update(panel_obj)
+            else:
+                live.update(styled_text)
+            
+            time.sleep(0.02)  # Consistent typewriter delay
+    
+    console.print()  # New line at the end
+    return full_text
+
+
+# ============================================================
+# PANEL AND FORMATTING UTILITIES
+# ============================================================
+
+def print_panel(
+    content: str,
+    title: str = "",
+    style: str = "cyan",
+    expand: bool = False,
+) -> None:
+    """Print text in a styled panel.
+    
+    Args:
+        content: Panel content
+        title: Panel title
+        style: Border style color
+        expand: Whether to expand to terminal width
+    """
+    panel = Panel(
+        content,
+        title=title,
+        border_style=style,
+        expand=expand,
+    )
+    console.print(panel)
+
+
+def print_status(message: str, status: str = "info") -> None:
+    """Print a status message with color-coded indicator.
+    
+    Args:
+        message: Status message
+        status: Type of status (info, success, warning, error)
+    """
+    status_color = COLORS.get(status, COLORS["neutral"])
+    status_text = Text(f"[{status.upper()}] {message}", style=f"bold {status_color}")
+    console.print(status_text)
+
+
+def print_markdown(content: str, title: str = "") -> None:
+    """Print markdown-formatted content.
+    
+    Args:
+        content: Markdown content
+        title: Optional title for panel
+    """
+    md = Markdown(content)
+    if title:
+        panel = Panel(md, title=title, border_style=COLORS["primary"])
+        console.print(panel)
+    else:
+        console.print(md)
+
+
+def print_header(text: str) -> None:
+    """Print a styled header.
+    
+    Args:
+        text: Header text
+    """
+    header = Text(text, style=f"bold {COLORS['primary']}")
+    console.print("\n")
+    console.print(header)
+    console.print("=" * len(text), style=COLORS["primary"])
+
+
+def print_section_title(text: str) -> None:
+    """Print a section title with accent color.
+    
+    Args:
+        text: Section title
+    """
+    title = Text(f"➜ {text}", style=f"bold {COLORS['accent']}")
+    console.print(title)
+
+
+def format_bold(text: str) -> Text:
+    """Create bold styled text.
+    
+    Args:
+        text: Text to format
+        
+    Returns:
+        Rich Text object with bold style
+    """
+    return Text(text, style="bold")
+
+
+def format_italic(text: str) -> Text:
+    """Create italic styled text.
+    
+    Args:
+        text: Text to format
+        
+    Returns:
+        Rich Text object with italic style
+    """
+    return Text(text, style="italic")
+
+
+def format_colored(text: str, color: str = "cyan") -> Text:
+    """Create colored text.
+    
+    Args:
+        text: Text to format
+        color: Color name
+        
+    Returns:
+        Rich Text object with color
+    """
+    return Text(text, style=color)
+
+
+# ============================================================
+# TABLE UTILITIES
+# ============================================================
+
+def print_patient_data_table(patient_data: dict) -> None:
+    """Print patient data in a formatted table.
+    
+    Args:
+        patient_data: Dictionary of patient information
+    """
+    table = Table(title="Patient Information", border_style=COLORS["primary"])
+    table.add_column("Field", style=f"bold {COLORS['accent']}")
+    table.add_column("Value", style=COLORS["neutral"])
+    
+    for key, value in patient_data.items():
+        # Format key with proper spacing and capitalization
+        formatted_key = key.replace("_", " ").title()
+        table.add_row(formatted_key, str(value) if value else "—")
+    
+    console.print(table)
+
+
+# ============================================================
+# INITIALIZATION
+# ============================================================
+
+def print_welcome_message() -> None:
+    """Print a welcome message for the application."""
+    welcome_text = """
+[bold cyan]😊 Welcome to Health AI Assistant[/bold cyan]
+
+Your AI-powered medical appointment scheduler.
+Answer a few questions to schedule your consultation.
+"""
+    print_panel(welcome_text.strip(), title="Health AI Assistant", style="cyan")
+
+
+def print_exit_message(patient_data: dict) -> None:
+    """Print exit message with collected patient data.
+    
+    Args:
+        patient_data: Dictionary of collected patient information
+    """
+    console.print("\n")
+    print_status("Thank you for using Health AI Assistant!", status="success")
+    
+    if patient_data:
+        console.print(Text("\nCollected Information:", style=f"bold {COLORS['primary']}"))
+        print_patient_data_table(patient_data)
+    
+    console.print()
