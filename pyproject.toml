@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "assort-health-takehome"
+version = "0.1.0"
+description = "Assort Health AI Chat Agent Take Home Assignment"
+authors = ["Gabriel Fachini <gabriel.fm.fachini@gmail.com>"]
+readme = "README.md"
+package-mode = false
+
+[tool.poetry.dependencies]
+python = ">=3.12,<4.0"
+openai = "^2.9.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
