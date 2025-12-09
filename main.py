@@ -1,19 +1,17 @@
 """Terminal-based conversation with OpenAI health assistant."""
 
 from openai_lib import ConversationHistory, send_message
+from system_prompt import system_prompt
 
 
 def main():
     """Run the main conversation loop."""
-    system_prompt = (
-        "You are a helpful health assistant. You provide health information "
-        "and help users schedule medical appointments. Be friendly and professional."
-    )
     
     conversation = ConversationHistory(system_prompt=system_prompt)
     
     print("=== Health AI Assistant ===")
     print("Type 'exit' to end the conversation.\n")
+    print("Assistant: Hello! How can I assist you with your health today? Do you need to schedule an appointment? 😊")
     
     while True:
         user_input = input("You: ").strip()
