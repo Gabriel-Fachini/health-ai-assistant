@@ -22,16 +22,23 @@ def send_message(
     model: str = "gpt-4.1-nano",
     temperature: float = 0.5,
     max_tokens: Optional[int] = None,
-) -> str:
-    """Send messages to OpenAI and return assistant response."""
+    tools: Optional[list] = None,
+):
+    """Send messages to OpenAI and return full response object."""
     client = get_client()
-    response = client.chat.completions.create(
-        model=model,
-        messages=messages,
-        temperature=temperature,
-        max_tokens=max_tokens,
-    )
-    return response.choices[0].message.content or ""
+    
+    kwargs = {
+        "model": model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    
+    if tools:
+        kwargs["tools"] = tools
+    
+    response = client.chat.completions.create(**kwargs)
+    return response.choices[0].message
 
 
 class ConversationHistory:
@@ -49,6 +56,29 @@ class ConversationHistory:
     def add_assistant_message(self, content: str) -> None:
         """Add assistant message to history."""
         self.messages.append({"role": "assistant", "content": content})
+
+    def add_tool_message(self, tool_call_id: str, content: str) -> None:
+        """Add tool response message to history."""
+        self.messages.append({
+            "role": "tool",
+            "tool_call_id": tool_call_id,
+            "content": content
+        })
+
+    def add_assistant_with_tool_calls(self, message) -> None:
+        """Add assistant message with tool calls to history."""
+        self.messages.append({
+            "role": "assistant",
+            "content": message.content,
+            "tool_calls": [{
+                "id": tc.id,
+                "type": tc.type,
+                "function": {
+                    "name": tc.function.name,
+                    "arguments": tc.function.arguments
+                }
+            } for tc in message.tool_calls]
+        })
 
     def get_messages(self) -> list[ChatCompletionMessageParam]:
         """Get current message history."""

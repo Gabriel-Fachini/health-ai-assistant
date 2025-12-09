@@ -2,11 +2,11 @@
 
 Core informations based on the assignment.
 
-## Part 1
+## Part 1 - DONE
 
-make a conversational loop on terminal with openai
-[] - Define system prompt
-[] - Store conversation history (maybe can be done with thread id)
+[x] - make a conversational loop on terminal with openai
+[x] - Define system prompt
+[x] - Store conversation history (maybe can be done with thread id)
 
 ## Part 2
 
