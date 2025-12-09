@@ -117,3 +117,109 @@ def handle_collect_insurance_info(arguments: dict) -> str:
     collected_fields = list(arguments.keys())
     return f"Successfully saved: {', '.join(collected_fields)}"
 
+
+# ============================================================
+# CHIEF COMPLAINT TOOL (Stage 3: Reason for Visit)
+# ============================================================
+
+CHIEF_COMPLAINT_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "collect_chief_complaint",
+        "description": "Collect the patient's chief complaint or reason for visit. This is the primary medical reason why the patient is seeking care. Be empathetic and listen carefully to what the patient describes as their main concern.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "chief_complaint": {
+                    "type": "string",
+                    "description": "Patient's chief complaint or reason for visit (e.g., 'persistent headaches', 'chest pain', 'annual check-up')"
+                }
+            },
+            "required": []
+        }
+    }
+}
+
+
+def handle_collect_chief_complaint(arguments: dict) -> str:
+    """Handle the collect_chief_complaint function call and update patient.
+    
+    Args:
+        arguments: Dictionary containing chief complaint information
+        
+    Returns:
+        Confirmation message with collected chief complaint
+    """
+    # Update patient with new data
+    patient.update(**arguments)
+    
+    # Return confirmation with empathetic response
+    if "chief_complaint" in arguments and arguments["chief_complaint"]:
+        return f"Thank you for sharing. I've noted your concern: {arguments['chief_complaint']}. Let me gather some more information to help you better."
+    
+    return "I've saved your information."
+
+
+# ============================================================
+# ADDRESS INFORMATION TOOL (Stage 4: Address Details)
+# ============================================================
+
+ADDRESS_INFO_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "collect_address_info",
+        "description": "Collect patient's address information including street, city, state, and zip code. You MUST collect ALL FOUR fields (street, city, state, and zip code) from the patient. Do not proceed until you have all four components. For US addresses, state should be the 2-letter abbreviation (e.g., 'CA', 'NY', 'TX').",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "street": {
+                    "type": "string",
+                    "description": "Patient's street address (e.g., '123 Main Street' or '456 Oak Avenue, Apt 5B') - REQUIRED"
+                },
+                "city": {
+                    "type": "string",
+                    "description": "Patient's city (e.g., 'San Francisco', 'New York', 'Austin') - REQUIRED"
+                },
+                "state": {
+                    "type": "string",
+                    "description": "Patient's state (2-letter abbreviation for US addresses, e.g., 'CA', 'NY', 'TX') - REQUIRED"
+                },
+                "zip_code": {
+                    "type": "string",
+                    "description": "Patient's zip code or postal code (e.g., '94102', '10001') - REQUIRED"
+                }
+            },
+            "required": []
+        }
+    }
+}
+
+
+def handle_collect_address_info(arguments: dict) -> str:
+    """Handle the collect_address_info function call and update patient.
+    
+    Args:
+        arguments: Dictionary containing address information fields (any can be partial)
+        
+    Returns:
+        Confirmation message with collected address information
+    """
+    # Update patient with whatever fields are provided (partial updates allowed)
+    patient.update(**arguments)
+    
+    # Build confirmation message with collected fields
+    collected_parts = []
+    if "street" in arguments and arguments["street"]:
+        collected_parts.append(f"Street: {arguments['street']}")
+    if "city" in arguments and arguments["city"]:
+        collected_parts.append(f"City: {arguments['city']}")
+    if "state" in arguments and arguments["state"]:
+        collected_parts.append(f"State: {arguments['state']}")
+    if "zip_code" in arguments and arguments["zip_code"]:
+        collected_parts.append(f"Zip Code: {arguments['zip_code']}")
+    
+    if collected_parts:
+        return f"Address information saved:\n" + "\n".join(collected_parts)
+    
+    return "I've saved your address information."
+

@@ -8,6 +8,10 @@ from functions import (
     handle_collect_patient_info,
     INSURANCE_INFO_TOOL,
     handle_collect_insurance_info,
+    CHIEF_COMPLAINT_TOOL,
+    handle_collect_chief_complaint,
+    ADDRESS_INFO_TOOL,
+    handle_collect_address_info,
     patient,
 )
 from ui import (
@@ -74,7 +78,7 @@ def main():
             # Get assistant response with tools
             response_message = send_message(
                 conversation.get_messages(),
-                tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL]
+                tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL, CHIEF_COMPLAINT_TOOL, ADDRESS_INFO_TOOL]
             )
             
             spinner.stop()
@@ -94,6 +98,10 @@ def main():
                         result = handle_collect_patient_info(function_args)
                     elif function_name == "collect_insurance_info":
                         result = handle_collect_insurance_info(function_args)
+                    elif function_name == "collect_chief_complaint":
+                        result = handle_collect_chief_complaint(function_args)
+                    elif function_name == "collect_address_info":
+                        result = handle_collect_address_info(function_args)
                     else:
                         result = f"Unknown function: {function_name}"
                     
