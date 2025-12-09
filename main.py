@@ -12,6 +12,11 @@ from functions import (
     handle_collect_chief_complaint,
     ADDRESS_INFO_TOOL,
     handle_collect_address_info,
+    APPOINTMENT_INFO_TOOL,
+    handle_collect_appointment_info,
+    DISPLAY_DOCTORS_TOOL,
+    handle_display_available_doctors,
+    get_available_doctors,
     patient,
 )
 from ui import (
@@ -22,6 +27,8 @@ from ui import (
     print_status,
     print_header,
     print_patient_data_table,
+    print_doctors_table,
+    interactive_doctor_selection,
     print_welcome_message,
     print_exit_message,
     print_section_title,
@@ -78,7 +85,14 @@ def main():
             # Get assistant response with tools
             response_message = send_message(
                 conversation.get_messages(),
-                tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL, CHIEF_COMPLAINT_TOOL, ADDRESS_INFO_TOOL]
+                tools=[
+                    PATIENT_INFO_TOOL,
+                    INSURANCE_INFO_TOOL,
+                    CHIEF_COMPLAINT_TOOL,
+                    ADDRESS_INFO_TOOL,
+                    DISPLAY_DOCTORS_TOOL,
+                    APPOINTMENT_INFO_TOOL
+                ]
             )
             
             spinner.stop()
@@ -102,6 +116,35 @@ def main():
                         result = handle_collect_chief_complaint(function_args)
                     elif function_name == "collect_address_info":
                         result = handle_collect_address_info(function_args)
+                        # Check if we should automatically display doctors and start interactive selection
+                        if "[TRIGGER_DISPLAY_DOCTORS]" in result:
+                            # Remove the trigger from the result
+                            result = result.replace("[TRIGGER_DISPLAY_DOCTORS]", "").strip()
+                            # Display doctors table automatically
+                            print("\n")
+                            doctors = get_available_doctors()
+                            print_doctors_table(doctors)
+                            
+                            # Start interactive appointment selection
+                            selection = interactive_doctor_selection(doctors)
+                            
+                            # Automatically save the appointment info
+                            appointment_args = {
+                                "provider_id": selection["provider_id"],
+                                "appointment_datetime": selection["appointment_datetime"],
+                                "appointment_type": "New Patient Visit"  # Default type
+                            }
+                            handle_collect_appointment_info(appointment_args)
+                            
+                            # Update result message
+                            result += f"\n\n✓ Appointment confirmed with {selection['doctor_name']} on {selection['weekday']}, {selection['appointment_datetime'].split()[0]} at {selection['display_time']}."
+                    elif function_name == "display_available_doctors":
+                        # Display doctors in a formatted table
+                        doctors = get_available_doctors()
+                        print_doctors_table(doctors)
+                        result = "Doctors displayed to patient"
+                    elif function_name == "collect_appointment_info":
+                        result = handle_collect_appointment_info(function_args)
                     else:
                         result = f"Unknown function: {function_name}"
                     
@@ -112,7 +155,14 @@ def main():
                 spinner.start()
                 response_message = send_message(
                     conversation.get_messages(),
-                    tools=[PATIENT_INFO_TOOL, INSURANCE_INFO_TOOL]
+                    tools=[
+                        PATIENT_INFO_TOOL,
+                        INSURANCE_INFO_TOOL,
+                        CHIEF_COMPLAINT_TOOL,
+                        ADDRESS_INFO_TOOL,
+                        DISPLAY_DOCTORS_TOOL,
+                        APPOINTMENT_INFO_TOOL
+                    ]
                 )
                 spinner.stop()
             

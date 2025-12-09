@@ -9,6 +9,8 @@ from rich.text import Text
 from rich.table import Table
 from rich.markdown import Markdown
 from yaspin import yaspin
+import questionary
+from questionary import Style
 
 # Initialize rich console for all UI operations
 console = Console()
@@ -284,6 +286,157 @@ def print_patient_data_table(patient_data: dict) -> None:
         table.add_row(formatted_key, str(value) if value else "—")
     
     console.print(table)
+
+
+def print_doctors_table(doctors_data: list) -> None:
+    """Print available doctors and their schedules in a formatted table.
+    
+    Args:
+        doctors_data: List of doctor dictionaries with availability
+    """
+    table = Table(
+        title="🏥 Available Doctors and Schedules",
+        border_style=COLORS["primary"],
+        show_header=True,
+        header_style=f"bold {COLORS['accent']}"
+    )
+    
+    table.add_column("ID", style=f"bold {COLORS['primary']}", justify="center")
+    table.add_column("Doctor Name", style="bold cyan")
+    table.add_column("Specialty", style="magenta")
+    table.add_column("Available Slots", style=COLORS["neutral"])
+    
+    for doctor in doctors_data:
+        # Format available slots
+        slots_text = []
+        for slot in doctor["available_slots"]:
+            slots_text.append(
+                f"• {slot['weekday']}, {slot['date']}\n  {slot['time']}"
+            )
+        slots_formatted = "\n\n".join(slots_text)
+        
+        table.add_row(
+            doctor["provider_id"],
+            doctor["name"],
+            doctor["specialty"],
+            slots_formatted
+        )
+    
+    console.print("\n")
+    console.print(table)
+    console.print("\n")
+
+
+def interactive_doctor_selection(doctors_data: list) -> dict:
+    """Interactive menu for selecting a doctor and appointment time with arrow key navigation.
+    
+    Args:
+        doctors_data: List of doctor dictionaries with availability
+        
+    Returns:
+        Dictionary with selected provider_id, appointment_datetime, and doctor name
+    """
+    # Custom style for questionary
+    custom_style = Style([
+        ('qmark', 'fg:#673ab7 bold'),       # Question mark
+        ('question', 'bold'),                # Question text
+        ('answer', 'fg:#00bcd4 bold'),      # Selected answer
+        ('pointer', 'fg:#673ab7 bold'),     # Pointer (>)
+        ('highlighted', 'fg:#00bcd4 bold'), # Highlighted choice
+        ('selected', 'fg:#00bcd4'),         # Selected choice
+        ('separator', 'fg:#cc5454'),        # Separator
+        ('instruction', ''),                # Instruction text
+        ('text', ''),                       # Plain text
+        ('disabled', 'fg:#858585 italic')   # Disabled choices
+    ])
+    
+    # Step 1: Select a doctor
+    console.print()
+    console.print(Text("📋 Select a Doctor", style=f"bold {COLORS['primary']}"))
+    console.print()
+    
+    # Create choices for doctors
+    doctor_choices = []
+    for doctor in doctors_data:
+        choice_text = f"{doctor['name']} - {doctor['specialty']}"
+        doctor_choices.append({
+            'name': choice_text,
+            'value': doctor
+        })
+    
+    selected_doctor = questionary.select(
+        "Use arrow keys to navigate, Enter to select:",
+        choices=doctor_choices,
+        style=custom_style,
+        use_shortcuts=False,
+        use_arrow_keys=True,
+        instruction=" "
+    ).ask()
+    
+    if not selected_doctor:
+        # User cancelled (Ctrl+C)
+        raise KeyboardInterrupt("Selection cancelled")
+    
+    console.print()
+    console.print(
+        Text(f"✓ Selected: ", style=f"bold {COLORS['success']}"),
+        Text(f"{selected_doctor['name']}", style="bold cyan")
+    )
+    console.print()
+    
+    # Step 2: Select an appointment time
+    console.print(
+        Text(f"📅 Available Appointments for {selected_doctor['name']}", 
+             style=f"bold {COLORS['primary']}")
+    )
+    console.print()
+    
+    # Create choices for time slots
+    slot_choices = []
+    for slot in selected_doctor["available_slots"]:
+        choice_text = f"{slot['weekday']}, {slot['date']} at {slot['time']}"
+        slot_choices.append({
+            'name': choice_text,
+            'value': slot
+        })
+    
+    selected_slot = questionary.select(
+        "Use arrow keys to navigate, Enter to select:",
+        choices=slot_choices,
+        style=custom_style,
+        use_shortcuts=False,
+        use_arrow_keys=True,
+        instruction=" "
+    ).ask()
+    
+    if not selected_slot:
+        # User cancelled (Ctrl+C)
+        raise KeyboardInterrupt("Selection cancelled")
+    
+    console.print()
+    console.print(
+        Text("✓ Selected: ", style=f"bold {COLORS['success']}"),
+        Text(f"{selected_slot['weekday']}, {selected_slot['date']} at {selected_slot['time']}", 
+             style="bold cyan")
+    )
+    console.print()
+    
+    # Convert to datetime format (YYYY-MM-DD HH:MM)
+    # Parse time from "09:00 AM" format to "09:00" 24-hour format
+    time_str = selected_slot['time']
+    from datetime import datetime
+    time_obj = datetime.strptime(time_str, "%I:%M %p")
+    time_24h = time_obj.strftime("%H:%M")
+    
+    appointment_datetime = f"{selected_slot['date']} {time_24h}"
+    
+    return {
+        "provider_id": selected_doctor["provider_id"],
+        "doctor_name": selected_doctor["name"],
+        "appointment_datetime": appointment_datetime,
+        "display_time": selected_slot['time'],
+        "weekday": selected_slot['weekday']
+    }
 
 
 # ============================================================

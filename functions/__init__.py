@@ -9,6 +9,11 @@ from .patient_handlers import (
     handle_collect_chief_complaint,
     ADDRESS_INFO_TOOL,
     handle_collect_address_info,
+    APPOINTMENT_INFO_TOOL,
+    handle_collect_appointment_info,
+    DISPLAY_DOCTORS_TOOL,
+    handle_display_available_doctors,
+    get_available_doctors,
     patient,
 )
 
@@ -21,5 +26,10 @@ __all__ = [
     "handle_collect_chief_complaint",
     "ADDRESS_INFO_TOOL",
     "handle_collect_address_info",
+    "APPOINTMENT_INFO_TOOL",
+    "handle_collect_appointment_info",
+    "DISPLAY_DOCTORS_TOOL",
+    "handle_display_available_doctors",
+    "get_available_doctors",
     "patient",
 ]

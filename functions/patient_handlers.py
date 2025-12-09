@@ -1,6 +1,7 @@
 """Patient information collection functions and handlers."""
 
 from models import Patient
+from mock_data import MOCK_DOCTORS
 
 # Storage for collected patient data
 patient = Patient()
@@ -218,8 +219,147 @@ def handle_collect_address_info(arguments: dict) -> str:
     if "zip_code" in arguments and arguments["zip_code"]:
         collected_parts.append(f"Zip Code: {arguments['zip_code']}")
     
-    if collected_parts:
-        return f"Address information saved:\n" + "\n".join(collected_parts)
+    # Check if all address fields are now complete
+    all_fields_complete = all([
+        patient.street,
+        patient.city,
+        patient.state,
+        patient.zip_code
+    ])
     
-    return "I've saved your address information."
+    message = ""
+    if collected_parts:
+        message = f"Address information saved:\n" + "\n".join(collected_parts)
+    else:
+        message = "I've saved your address information."
+    
+    # Signal to display doctors if address is complete
+    if all_fields_complete:
+        message += "\n\n[TRIGGER_DISPLAY_DOCTORS]"
+    
+    return message
+
+
+# ============================================================
+# APPOINTMENT SCHEDULING TOOL (Stage 5: Provider & Schedule)
+# ============================================================
+
+def get_available_doctors() -> list:
+    """Get list of available doctors with their schedules.
+    
+    Returns:
+        List of doctor dictionaries with availability
+    """
+    return MOCK_DOCTORS
+
+
+def format_doctors_display() -> str:
+    """Format doctors and their available slots for display.
+    
+    Returns:
+        Formatted string with doctor information
+    """
+    output_lines = []
+    output_lines.append("🏥 Available Doctors and Schedules:\n")
+    
+    for idx, doctor in enumerate(MOCK_DOCTORS, 1):
+        output_lines.append(f"\n{idx}. {doctor['name']} - {doctor['specialty']}")
+        output_lines.append(f"   Provider ID: {doctor['provider_id']}")
+        output_lines.append("   Available slots:")
+        
+        for slot in doctor['available_slots']:
+            output_lines.append(
+                f"   • {slot['weekday']}, {slot['date']} at {slot['time']}"
+            )
+    
+    return "\n".join(output_lines)
+
+
+APPOINTMENT_INFO_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "collect_appointment_info",
+        "description": "Collect appointment scheduling information including provider ID, appointment date/time, and appointment type. Before calling this, you should display the available doctors and their schedules to the patient using the display_available_doctors function.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "provider_id": {
+                    "type": "string",
+                    "description": "The provider ID of the selected doctor (e.g., 'DR001', 'DR002')"
+                },
+                "appointment_datetime": {
+                    "type": "string",
+                    "description": "The selected appointment date and time in ISO format YYYY-MM-DD HH:MM (e.g., '2025-12-12 09:00')"
+                },
+                "appointment_type": {
+                    "type": "string",
+                    "description": "Type of appointment (e.g., 'New Patient Visit', 'Follow-up', 'Consultation', 'Annual Physical')"
+                }
+            },
+            "required": []
+        }
+    }
+}
+
+
+DISPLAY_DOCTORS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "display_available_doctors",
+        "description": "Display the list of available doctors with their specialties and available appointment slots. Call this function before collecting appointment information so the patient can see their options.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    }
+}
+
+
+def handle_display_available_doctors(arguments: dict | None = None) -> str:
+    """Handle displaying available doctors to the patient.
+    
+    Args:
+        arguments: Not used, but included for consistency
+        
+    Returns:
+        Formatted string with doctor availability information
+    """
+    return format_doctors_display()
+
+
+def handle_collect_appointment_info(arguments: dict) -> str:
+    """Handle the collect_appointment_info function call and update patient.
+    
+    Args:
+        arguments: Dictionary containing appointment information fields
+        
+    Returns:
+        Confirmation message with appointment details
+    """
+    # Update patient with new data
+    patient.update(**arguments)
+    
+    # Build confirmation message
+    confirmation_parts = []
+    
+    if "provider_id" in arguments and arguments["provider_id"]:
+        # Find doctor name
+        doctor_name = next(
+            (doc["name"] for doc in MOCK_DOCTORS if doc["provider_id"] == arguments["provider_id"]),
+            arguments["provider_id"]
+        )
+        confirmation_parts.append(f"Provider: {doctor_name}")
+    
+    if "appointment_datetime" in arguments and arguments["appointment_datetime"]:
+        confirmation_parts.append(f"Date & Time: {arguments['appointment_datetime']}")
+    
+    if "appointment_type" in arguments and arguments["appointment_type"]:
+        confirmation_parts.append(f"Type: {arguments['appointment_type']}")
+    
+    if confirmation_parts:
+        return "✓ Appointment scheduled:\n" + "\n".join(confirmation_parts)
+    
+    return "I've saved your appointment information."
+
 

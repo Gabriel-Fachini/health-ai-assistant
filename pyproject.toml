@@ -12,6 +12,7 @@ openai = "^2.9.0"
 python-dotenv = "^1.2.1"
 rich = "^13.7.0"
 yaspin = "^3.0.0"
+questionary = "^2.0.1"
 
 [build-system]
 requires = ["poetry-core"]
