@@ -2,10 +2,14 @@
 
 from models import Patient
 from mock_data import MOCK_DOCTORS
+from google_maps_lib import validate_address, format_validation_message
+from ui import show_loading
 
 # Storage for collected patient data
 patient = Patient()
 
+# Track if appointment has already been selected
+appointment_already_selected = False
 
 def normalize_name(name: str) -> str:
     """Normalize a name by converting to lowercase and capitalizing first letter.
@@ -233,8 +237,70 @@ def handle_collect_address_info(arguments: dict) -> str:
     else:
         message = "I've saved your address information."
     
-    # Signal to display doctors if address is complete
+    # Validate address if all fields are complete
     if all_fields_complete:
+        message += "\n\n⏳ Validating address..."
+        
+        # Show loading message in UI
+        spinner = show_loading("Validating address with Google Maps...")
+        spinner.start()
+        
+        try:
+            validation_result = validate_address(
+                street=patient.street,
+                city=patient.city,
+                state=patient.state,
+                zip_code=patient.zip_code
+            )
+        finally:
+            spinner.stop()
+        
+        # Format validation message
+        validation_msg = format_validation_message(validation_result)
+        message += "\n\n" + validation_msg
+        
+        # If address is invalid, ask user to correct it
+        if not validation_result["valid"]:
+            message += "\n\nPlease verify and provide the correct address details. I'll need the street, city, state, and zip code."
+            return message
+        
+        # If address is valid or fallback accepted, update with formatted address if available
+        if validation_result["formatted_address"] and validation_result["components"]:
+            # Update patient with validated components (accepting minor variations)
+            components = validation_result["components"]
+            
+            # Build validated street address from Google's components
+            validated_street = patient.street  # Keep original by default
+            if "street_number" in components and "route" in components:
+                validated_street = f"{components['street_number']} {components['route']}"
+            elif "route" in components:
+                # If only route is available, use it
+                validated_street = components['route']
+            
+            # Check if the street name from Google is significantly different from input
+            # This helps catch fake/non-existent addresses where Google finds something else
+            input_street_lower = patient.street.lower().strip()
+            validated_street_lower = validated_street.lower().strip()
+            
+            # If the streets are completely different, update to use Google's version
+            # and add a notification about the change
+            if validated_street_lower != input_street_lower:
+                message += f"\n\n⚠️ Note: The street name was updated from '{patient.street}' to '{validated_street}' based on the validated address."
+            
+            # Update patient with all validated data from Google's response
+            # Use Google's data as source of truth for all fields
+            patient.update(
+                street=validated_street,
+                city=components.get("city") or patient.city,
+                state=components.get("state") or patient.state,
+                zip_code=components.get("zip_code") or patient.zip_code
+            )
+        
+        # Add success message
+        if validation_result["valid"] and not validation_result["error"]:
+            message += "\n\n✓ Address successfully validated!"
+        
+        # Signal to display doctors
         message += "\n\n[TRIGGER_DISPLAY_DOCTORS]"
     
     return message
@@ -337,8 +403,13 @@ def handle_collect_appointment_info(arguments: dict) -> str:
     Returns:
         Confirmation message with appointment details
     """
+    global appointment_already_selected
+    
     # Update patient with new data
     patient.update(**arguments)
+    
+    # Mark that appointment has been selected
+    appointment_already_selected = True
     
     # Build confirmation message
     confirmation_parts = []
@@ -361,5 +432,7 @@ def handle_collect_appointment_info(arguments: dict) -> str:
         return "✓ Appointment scheduled:\n" + "\n".join(confirmation_parts)
     
     return "I've saved your appointment information."
+
+
 
 

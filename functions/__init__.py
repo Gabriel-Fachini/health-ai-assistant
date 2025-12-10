@@ -15,6 +15,7 @@ from .patient_handlers import (
     handle_display_available_doctors,
     get_available_doctors,
     patient,
+    appointment_already_selected,
 )
 
 __all__ = [
@@ -32,4 +33,5 @@ __all__ = [
     "handle_display_available_doctors",
     "get_available_doctors",
     "patient",
+    "appointment_already_selected",
 ]

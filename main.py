@@ -3,6 +3,7 @@
 import json
 from openai_lib import ConversationHistory, send_message, stream_message
 from system_prompt import system_prompt
+import functions as functions_module
 from functions import (
     PATIENT_INFO_TOOL,
     handle_collect_patient_info,
@@ -15,7 +16,6 @@ from functions import (
     APPOINTMENT_INFO_TOOL,
     handle_collect_appointment_info,
     DISPLAY_DOCTORS_TOOL,
-    handle_display_available_doctors,
     get_available_doctors,
     patient,
 )
@@ -116,28 +116,40 @@ def main():
                         result = handle_collect_chief_complaint(function_args)
                     elif function_name == "collect_address_info":
                         result = handle_collect_address_info(function_args)
-                        # Check if we should automatically display doctors and start interactive selection
-                        if "[TRIGGER_DISPLAY_DOCTORS]" in result:
-                            # Remove the trigger from the result
-                            result = result.replace("[TRIGGER_DISPLAY_DOCTORS]", "").strip()
-                            # Display doctors table automatically
+                        # Display the validation message to the user immediately
+                        if "[TRIGGER_DISPLAY_DOCTORS]" not in result:
+                            # Address validation failed - show the error message in a panel
                             print("\n")
-                            doctors = get_available_doctors()
-                            print_doctors_table(doctors)
+                            print_panel(result, title="Address Validation", style="yellow")
+                        else:
+                            # Address validated successfully - show success message
+                            validation_msg = result.replace("[TRIGGER_DISPLAY_DOCTORS]", "").strip()
+                            print("\n")
+                            print_panel(validation_msg, title="Address Validation", style="green")
                             
-                            # Start interactive appointment selection
-                            selection = interactive_doctor_selection(doctors)
-                            
-                            # Automatically save the appointment info
-                            appointment_args = {
-                                "provider_id": selection["provider_id"],
-                                "appointment_datetime": selection["appointment_datetime"],
-                                "appointment_type": "New Patient Visit"  # Default type
-                            }
-                            handle_collect_appointment_info(appointment_args)
-                            
-                            # Update result message
-                            result += f"\n\n✓ Appointment confirmed with {selection['doctor_name']} on {selection['weekday']}, {selection['appointment_datetime'].split()[0]} at {selection['display_time']}."
+                            # Only display doctors and appointment selection if not already selected
+                            if not functions_module.appointment_already_selected:
+                                # Now display doctors and start interactive selection
+                                print("\n")
+                                doctors = get_available_doctors()
+                                print_doctors_table(doctors)
+                                
+                                # Start interactive appointment selection
+                                selection = interactive_doctor_selection(doctors)
+                                
+                                # Automatically save the appointment info
+                                appointment_args = {
+                                    "provider_id": selection["provider_id"],
+                                    "appointment_datetime": selection["appointment_datetime"],
+                                    "appointment_type": "New Patient Visit"  # Default type
+                                }
+                                handle_collect_appointment_info(appointment_args)
+                                
+                                # Update result message
+                                result = f"✓ Appointment confirmed with {selection['doctor_name']} on {selection['weekday']}, {selection['appointment_datetime'].split()[0]} at {selection['display_time']}."
+                            else:
+                                # Appointment already selected, just confirm address update
+                                result = "✓ Address updated successfully. Your appointment remains unchanged."
                     elif function_name == "display_available_doctors":
                         # Display doctors in a formatted table
                         doctors = get_available_doctors()
