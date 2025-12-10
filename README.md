@@ -18,17 +18,6 @@ This Health AI Assistant simulates a professional medical receptionist, guiding 
 - **🌐 Multi-language Support**: Handles various date formats and address styles
 - **🧪 Comprehensive Testing**: Includes test suites for address validation and core functionality
 
-## 🛠️ Technology Stack
-
-- **Python 3.12+**
-- **OpenAI API** (GPT-4.1-nano) - Conversational AI and function calling
-- **Google Maps API** - Address validation and geocoding
-- **Poetry** - Dependency management
-- **Rich** - Terminal UI components
-- **Yaspin** - Loading spinners
-- **Questionary** - Interactive prompts
-- **python-dotenv** - Environment variable management
-
 ## 📁 Project Structure
 
 ```
