@@ -1,6 +1,9 @@
 """Data models for the health assistant."""
 
+import logging
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 
 class Patient:

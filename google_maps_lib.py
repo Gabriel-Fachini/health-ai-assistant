@@ -1,14 +1,11 @@
 """Google Maps API integration for address validation."""
 
 import googlemaps
-import os
-from pathlib import Path
-from dotenv import load_dotenv
+import logging
 from typing import Optional, Dict, Any
+from config import Config
 
-# Load environment variables from .env file in the project root
-env_path = Path(__file__).parent / ".env"
-load_dotenv(dotenv_path=env_path)
+logger = logging.getLogger(__name__)
 
 _client: Optional[googlemaps.Client] = None
 
@@ -17,10 +14,10 @@ def get_client() -> googlemaps.Client:
     """Get or create Google Maps client instance (singleton pattern)."""
     global _client
     if _client is None:
-        api_key = os.getenv("GOOGLE_MAPS_API_KEY")
-        if not api_key:
-            raise ValueError("GOOGLE_MAPS_API_KEY not found in environment variables")
-        _client = googlemaps.Client(key=api_key)
+        if not Config.GOOGLE_MAPS_API_KEY:
+            logger.error("GOOGLE_MAPS_API_KEY not configured in environment variables")
+            raise EnvironmentError("GOOGLE_MAPS_API_KEY not found in environment variables")
+        _client = googlemaps.Client(key=Config.GOOGLE_MAPS_API_KEY)
     return _client
 
 

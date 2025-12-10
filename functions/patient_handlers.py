@@ -1,15 +1,12 @@
 """Patient information collection functions and handlers."""
 
-from models import Patient
+import logging
 from mock_data import MOCK_DOCTORS
 from google_maps_lib import validate_address, format_validation_message
 from ui import show_loading
+from session import SessionContext, FunctionResult
 
-# Storage for collected patient data
-patient = Patient()
-
-# Track if appointment has already been selected
-appointment_already_selected = False
+logger = logging.getLogger(__name__)
 
 def normalize_name(name: str) -> str:
     """Normalize a name by converting to lowercase and capitalizing first letter.
@@ -56,14 +53,15 @@ PATIENT_INFO_TOOL = {
 }
 
 
-def handle_collect_patient_info(arguments: dict) -> str:
+def handle_collect_patient_info(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_patient_info function call and update patient.
     
     Args:
         arguments: Dictionary containing patient information fields
+        session: SessionContext instance containing patient data
         
     Returns:
-        Confirmation message with collected fields
+        FunctionResult with confirmation message
     """
     # Normalize first and last names
     if "first_name" in arguments and arguments["first_name"]:
@@ -72,11 +70,14 @@ def handle_collect_patient_info(arguments: dict) -> str:
         arguments["last_name"] = normalize_name(arguments["last_name"])
     
     # Update patient with new data
-    patient.update(**arguments)
+    session.patient.update(**arguments)
     
     # Return confirmation with what was collected
     collected_fields = list(arguments.keys())
-    return f"Successfully saved: {', '.join(collected_fields)}"
+    message = f"Successfully saved: {', '.join(collected_fields)}"
+    logger.info(f"Patient info updated: {collected_fields}")
+    
+    return FunctionResult(message=message, success=True, data=arguments)
 
 
 # ============================================================
@@ -106,21 +107,25 @@ INSURANCE_INFO_TOOL = {
 }
 
 
-def handle_collect_insurance_info(arguments: dict) -> str:
+def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_insurance_info function call and update patient.
     
     Args:
         arguments: Dictionary containing insurance information fields
+        session: SessionContext instance containing patient data
         
     Returns:
-        Confirmation message with collected fields
+        FunctionResult with confirmation message
     """
     # Update patient with new data
-    patient.update(**arguments)
+    session.patient.update(**arguments)
     
     # Return confirmation with what was collected
     collected_fields = list(arguments.keys())
-    return f"Successfully saved: {', '.join(collected_fields)}"
+    message = f"Successfully saved: {', '.join(collected_fields)}"
+    logger.info(f"Insurance info updated: {collected_fields}")
+    
+    return FunctionResult(message=message, success=True, data=arguments)
 
 
 # ============================================================
@@ -146,23 +151,27 @@ CHIEF_COMPLAINT_TOOL = {
 }
 
 
-def handle_collect_chief_complaint(arguments: dict) -> str:
+def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_chief_complaint function call and update patient.
     
     Args:
         arguments: Dictionary containing chief complaint information
+        session: SessionContext instance containing patient data
         
     Returns:
-        Confirmation message with collected chief complaint
+        FunctionResult with empathetic confirmation message
     """
     # Update patient with new data
-    patient.update(**arguments)
+    session.patient.update(**arguments)
     
     # Return confirmation with empathetic response
     if "chief_complaint" in arguments and arguments["chief_complaint"]:
-        return f"Thank you for sharing. I've noted your concern: {arguments['chief_complaint']}. Let me gather some more information to help you better."
+        message = f"Thank you for sharing. I've noted your concern: {arguments['chief_complaint']}. Let me gather some more information to help you better."
+    else:
+        message = "I've saved your information."
     
-    return "I've saved your information."
+    logger.info(f"Chief complaint updated: {arguments.get('chief_complaint', 'N/A')}")
+    return FunctionResult(message=message, success=True, data=arguments)
 
 
 # ============================================================
@@ -200,17 +209,18 @@ ADDRESS_INFO_TOOL = {
 }
 
 
-def handle_collect_address_info(arguments: dict) -> str:
+def handle_collect_address_info(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_address_info function call and update patient.
     
     Args:
         arguments: Dictionary containing address information fields (any can be partial)
+        session: SessionContext instance containing patient data
         
     Returns:
-        Confirmation message with collected address information
+        FunctionResult with address confirmation and optional trigger to display doctors
     """
     # Update patient with whatever fields are provided (partial updates allowed)
-    patient.update(**arguments)
+    session.patient.update(**arguments)
     
     # Build confirmation message with collected fields
     collected_parts = []
@@ -225,13 +235,15 @@ def handle_collect_address_info(arguments: dict) -> str:
     
     # Check if all address fields are now complete
     all_fields_complete = all([
-        patient.street,
-        patient.city,
-        patient.state,
-        patient.zip_code
+        session.patient.street,
+        session.patient.city,
+        session.patient.state,
+        session.patient.zip_code
     ])
     
     message = ""
+    trigger_action = None
+    
     if collected_parts:
         message = f"Address information saved:\n" + "\n".join(collected_parts)
     else:
@@ -240,6 +252,7 @@ def handle_collect_address_info(arguments: dict) -> str:
     # Validate address if all fields are complete
     if all_fields_complete:
         message += "\n\n⏳ Validating address..."
+        logger.info(f"Validating address: {session.patient.street}, {session.patient.city}, {session.patient.state} {session.patient.zip_code}")
         
         # Show loading message in UI
         spinner = show_loading("Validating address with Google Maps...")
@@ -247,11 +260,15 @@ def handle_collect_address_info(arguments: dict) -> str:
         
         try:
             validation_result = validate_address(
-                street=patient.street,
-                city=patient.city,
-                state=patient.state,
-                zip_code=patient.zip_code
+                street=session.patient.street or "",
+                city=session.patient.city or "",
+                state=session.patient.state or "",
+                zip_code=session.patient.zip_code or ""
             )
+        except Exception as e:
+            logger.error(f"Address validation error: {str(e)}")
+            spinner.stop()
+            return FunctionResult(message="Address validation failed. Please try again.", success=False)
         finally:
             spinner.stop()
         
@@ -262,7 +279,7 @@ def handle_collect_address_info(arguments: dict) -> str:
         # If address is invalid, ask user to correct it
         if not validation_result["valid"]:
             message += "\n\nPlease verify and provide the correct address details. I'll need the street, city, state, and zip code."
-            return message
+            return FunctionResult(message=message, success=False)
         
         # If address is valid or fallback accepted, update with formatted address if available
         if validation_result["formatted_address"] and validation_result["components"]:
@@ -270,7 +287,7 @@ def handle_collect_address_info(arguments: dict) -> str:
             components = validation_result["components"]
             
             # Build validated street address from Google's components
-            validated_street = patient.street  # Keep original by default
+            validated_street = session.patient.street  # Keep original by default
             if "street_number" in components and "route" in components:
                 validated_street = f"{components['street_number']} {components['route']}"
             elif "route" in components:
@@ -279,21 +296,21 @@ def handle_collect_address_info(arguments: dict) -> str:
             
             # Check if the street name from Google is significantly different from input
             # This helps catch fake/non-existent addresses where Google finds something else
-            input_street_lower = patient.street.lower().strip()
-            validated_street_lower = validated_street.lower().strip()
+            input_street_lower = (session.patient.street or "").lower().strip()
+            validated_street_lower = (validated_street or "").lower().strip()
             
             # If the streets are completely different, update to use Google's version
             # and add a notification about the change
             if validated_street_lower != input_street_lower:
-                message += f"\n\n⚠️ Note: The street name was updated from '{patient.street}' to '{validated_street}' based on the validated address."
+                message += f"\n\n⚠️ Note: The street name was updated from '{session.patient.street}' to '{validated_street}' based on the validated address."
             
             # Update patient with all validated data from Google's response
             # Use Google's data as source of truth for all fields
-            patient.update(
+            session.patient.update(
                 street=validated_street,
-                city=components.get("city") or patient.city,
-                state=components.get("state") or patient.state,
-                zip_code=components.get("zip_code") or patient.zip_code
+                city=components.get("city") or session.patient.city,
+                state=components.get("state") or session.patient.state,
+                zip_code=components.get("zip_code") or session.patient.zip_code
             )
         
         # Add success message
@@ -301,9 +318,15 @@ def handle_collect_address_info(arguments: dict) -> str:
             message += "\n\n✓ Address successfully validated!"
         
         # Signal to display doctors
-        message += "\n\n[TRIGGER_DISPLAY_DOCTORS]"
+        trigger_action = "display_doctors"
+        logger.info("Address validation complete, triggering doctor display")
     
-    return message
+    return FunctionResult(
+        message=message,
+        trigger_action=trigger_action,
+        success=True,
+        data=arguments
+    )
 
 
 # ============================================================
@@ -382,34 +405,36 @@ DISPLAY_DOCTORS_TOOL = {
 }
 
 
-def handle_display_available_doctors(arguments: dict | None = None) -> str:
+def handle_display_available_doctors(arguments: dict | None = None, session: SessionContext | None = None) -> FunctionResult:
     """Handle displaying available doctors to the patient.
     
     Args:
         arguments: Not used, but included for consistency
+        session: SessionContext instance (not used but for consistency)
         
     Returns:
-        Formatted string with doctor availability information
+        FunctionResult with formatted doctor availability information
     """
-    return format_doctors_display()
+    result = format_doctors_display()
+    logger.info("Displaying available doctors")
+    return FunctionResult(message=result, success=True)
 
 
-def handle_collect_appointment_info(arguments: dict) -> str:
+def handle_collect_appointment_info(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_appointment_info function call and update patient.
     
     Args:
         arguments: Dictionary containing appointment information fields
+        session: SessionContext instance containing patient data and appointment tracking
         
     Returns:
-        Confirmation message with appointment details
+        FunctionResult with appointment confirmation
     """
-    global appointment_already_selected
-    
     # Update patient with new data
-    patient.update(**arguments)
+    session.patient.update(**arguments)
     
     # Mark that appointment has been selected
-    appointment_already_selected = True
+    session.appointment_selected = True
     
     # Build confirmation message
     confirmation_parts = []
@@ -429,9 +454,12 @@ def handle_collect_appointment_info(arguments: dict) -> str:
         confirmation_parts.append(f"Type: {arguments['appointment_type']}")
     
     if confirmation_parts:
-        return "✓ Appointment scheduled:\n" + "\n".join(confirmation_parts)
+        message = "✓ Appointment scheduled:\n" + "\n".join(confirmation_parts)
+    else:
+        message = "I've saved your appointment information."
     
-    return "I've saved your appointment information."
+    logger.info(f"Appointment scheduled for patient: {confirmation_parts}")
+    return FunctionResult(message=message, success=True, data=arguments)
 
 
 

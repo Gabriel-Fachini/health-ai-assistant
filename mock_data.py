@@ -1,5 +1,9 @@
 """Mock data for the Health AI Assistant."""
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 # ============================================================
 # MOCK DOCTOR DATA
 # ============================================================

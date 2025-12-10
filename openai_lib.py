@@ -1,10 +1,10 @@
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
-from dotenv import load_dotenv
 from typing import Optional, Generator
-import os
+import logging
+from config import Config
 
-load_dotenv()
+logger = logging.getLogger(__name__)
 
 _client: Optional[OpenAI] = None
 
@@ -13,7 +13,7 @@ def get_client() -> OpenAI:
     """Get or create OpenAI client instance (singleton pattern)."""
     global _client
     if _client is None:
-        _client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+        _client = OpenAI(api_key=Config.OPENAI_API_KEY)
     return _client
 
 

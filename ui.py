@@ -2,6 +2,7 @@
 
 import sys
 import time
+import logging
 from typing import Optional
 from rich.console import Console
 from rich.panel import Panel
@@ -11,6 +12,8 @@ from rich.markdown import Markdown
 from yaspin import yaspin
 import questionary
 from questionary import Style
+
+logger = logging.getLogger(__name__)
 
 # Initialize rich console for all UI operations
 console = Console()
