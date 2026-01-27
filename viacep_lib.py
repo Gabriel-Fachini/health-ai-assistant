@@ -11,6 +11,8 @@ import logging
 import re
 import time
 from typing import Dict
+from collections import OrderedDict
+from threading import Lock
 import requests
 from tenacity import (
     retry,
@@ -23,13 +25,17 @@ from tenacity import (
 logger = logging.getLogger(__name__)
 
 # In-memory cache for CEP lookups to prevent abuse
-# Cache structure: {cep: (data, timestamp)}
-_cep_cache: Dict[str, tuple[Dict, float]] = {}
+# Using OrderedDict for LRU behavior with thread safety
+_cep_cache: OrderedDict[str, tuple[Dict, float]] = OrderedDict()
+_cache_lock = Lock()
 _CACHE_TTL_SECONDS = 3600  # Cache CEP lookups for 1 hour
+_MAX_CACHE_SIZE = 1000  # Maximum number of cached entries
 
 
 def _get_cached_cep(cep: str) -> Dict | None:
     """Get cached CEP data if available and not expired.
+    
+    Thread-safe implementation.
     
     Args:
         cep: Clean CEP string (8 digits)
@@ -37,27 +43,40 @@ def _get_cached_cep(cep: str) -> Dict | None:
     Returns:
         Cached data if available and fresh, None otherwise
     """
-    if cep in _cep_cache:
-        data, timestamp = _cep_cache[cep]
-        if time.time() - timestamp < _CACHE_TTL_SECONDS:
-            logger.debug(f"CEP {cep} found in cache")
-            return data
-        else:
-            # Remove expired entry
-            del _cep_cache[cep]
-            logger.debug(f"CEP {cep} cache expired")
-    return None
+    with _cache_lock:
+        if cep in _cep_cache:
+            data, timestamp = _cep_cache[cep]
+            if time.time() - timestamp < _CACHE_TTL_SECONDS:
+                # Move to end to mark as recently used (LRU)
+                _cep_cache.move_to_end(cep)
+                logger.debug(f"CEP {cep} found in cache")
+                return data
+            else:
+                # Remove expired entry
+                del _cep_cache[cep]
+                logger.debug(f"CEP {cep} cache expired")
+        return None
 
 
 def _cache_cep(cep: str, data: Dict) -> None:
-    """Cache CEP lookup data.
+    """Cache CEP lookup data with LRU eviction.
+    
+    Thread-safe implementation with maximum cache size limit.
     
     Args:
         cep: Clean CEP string (8 digits)
         data: CEP data to cache
     """
-    _cep_cache[cep] = (data, time.time())
-    logger.debug(f"CEP {cep} cached")
+    with _cache_lock:
+        # If at max capacity, remove oldest entry (LRU)
+        if len(_cep_cache) >= _MAX_CACHE_SIZE:
+            oldest_cep = next(iter(_cep_cache))
+            del _cep_cache[oldest_cep]
+            logger.debug(f"Cache full, evicted oldest entry: {oldest_cep}")
+        
+        _cep_cache[cep] = (data, time.time())
+        logger.debug(f"CEP {cep} cached")
+
 
 
 @retry(
@@ -235,17 +254,17 @@ def validate_cep_format(value: str | None) -> str | None:
     if value is None:
         return value
     
-    # Remove espaços em branco nas extremidades
+    # Remove leading/trailing whitespace
     value = value.strip()
     
-    # Remove caracteres não numéricos
+    # Remove non-numeric characters
     cep_limpo = re.sub(r'[^0-9]', '', value)
     
-    # CEP brasileiro tem 8 dígitos
+    # Brazilian CEP has 8 digits
     if len(cep_limpo) != 8:
-        raise ValueError("CEP deve ter 8 dígitos")
+        raise ValueError("CEP must have 8 digits")
     
-    # Formata: 12345-678
+    # Format: 12345-678
     return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
 
 

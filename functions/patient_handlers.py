@@ -41,19 +41,31 @@ class PatientInfoArgs(BaseModel):
 
 class InsuranceInfoArgs(BaseModel):
     """Validation model for insurance information arguments."""
-    payer_name: Optional[str] = Field(None, min_length=2)
+    payer_name: Optional[str] = None
     insurance_id: Optional[str] = None
+    
+    @field_validator("insurance_id")
+    @classmethod
+    def validate_insurance_id(cls, value: Optional[str]) -> Optional[str]:
+        """Validate insurance ID - treats empty strings as None."""
+        if value is None:
+            return value
+        value = value.strip()
+        # Treat empty string as None, consistent with state validator
+        if not value:
+            return None
+        return value
 
 
 class ChiefComplaintArgs(BaseModel):
     """Validation model for chief complaint arguments."""
-    chief_complaint: Optional[str] = Field(None, min_length=3)
+    chief_complaint: Optional[str] = None
 
 
 class AddressInfoArgs(BaseModel):
     """Validation model for address information arguments."""
-    street: Optional[str] = Field(None, min_length=3)
-    city: Optional[str] = Field(None, min_length=2)
+    street: Optional[str] = None
+    city: Optional[str] = None
     state: Optional[str] = None
     cep: Optional[str] = None
     
@@ -62,6 +74,31 @@ class AddressInfoArgs(BaseModel):
     def validate_cep(cls, value: Optional[str]) -> Optional[str]:
         """Validate Brazilian ZIP code (CEP) format."""
         return validate_cep_format(value)
+    
+    @field_validator("state")
+    @classmethod
+    def validate_state(cls, value: Optional[str]) -> Optional[str]:
+        """Validate Brazilian state abbreviation (UF)."""
+        if value is None:
+            return value
+        
+        value = value.strip().upper()
+        
+        # Treat empty string as None
+        if not value:
+            return None
+        
+        # Valid Brazilian state codes
+        valid_states = [
+            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
+            "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
+            "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+        ]
+        
+        if value not in valid_states:
+            raise ValueError(f"State must be a valid 2-letter code (e.g., SP, RJ, MG)")
+        
+        return value
 
 
 class AppointmentInfoArgs(BaseModel):
@@ -166,6 +203,14 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
             data=arguments
         )
     
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
+            success=False,
+            data=arguments
+        )
+    
     # Normalize first and last names
     if "first_name" in validated_args and validated_args["first_name"]:
         validated_args["first_name"] = normalize_name(validated_args["first_name"])
@@ -237,6 +282,14 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             data=arguments
         )
     
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
+            success=False,
+            data=arguments
+        )
+    
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -294,6 +347,14 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
     if error:
         return FunctionResult(
             message=f"Could not save chief complaint: {error}",
+            success=False,
+            data=arguments
+        )
+    
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
             success=False,
             data=arguments
         )
@@ -565,6 +626,14 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
     if error:
         return FunctionResult(
             message=f"Could not save appointment information: {error}",
+            success=False,
+            data=arguments
+        )
+    
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
             success=False,
             data=arguments
         )
