@@ -2,7 +2,7 @@
 
 import json
 import logging
-from openai_lib import send_message, stream_message
+from llm_client import send_message, stream_message
 from system_prompt import system_prompt
 from session import SessionContext
 from functions import ALL_TOOLS, FUNCTION_HANDLERS, get_available_doctors

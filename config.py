@@ -16,7 +16,14 @@ class Config:
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
     GOOGLE_MAPS_API_KEY = os.getenv("GOOGLE_MAPS_API_KEY")
     
-    # OpenAI configuration
+    # LLM configuration (provider-agnostic with LiteLLM)
+    # Format: "provider/model" (e.g., "anthropic/claude-3-sonnet") or just "model" for OpenAI
+    LLM_MODEL = os.getenv("LLM_MODEL", "gpt-4.1-nano")
+    
+    # Optional: Comma-separated fallback models (e.g., "anthropic/claude-3-sonnet,gpt-4")
+    LLM_FALLBACK_MODELS = os.getenv("LLM_FALLBACK_MODELS")
+    
+    # OpenAI configuration (for backward compatibility)
     OPENAI_MODEL = "gpt-4.1-nano"
     OPENAI_TEMPERATURE = 0.5
     
