@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 class PatientInfoArgs(BaseModel):
     """Validation model for patient information arguments."""
-    first_name: Optional[str] = Field(None, min_length=2)
-    last_name: Optional[str] = Field(None, min_length=2)
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     date_of_birth: Optional[str] = None
     
     @field_validator("first_name", "last_name")
@@ -28,7 +28,12 @@ class PatientInfoArgs(BaseModel):
         """Validate name fields - accepts Unicode characters for international names."""
         if value is None:
             return value
-        # Permite letras (incluindo acentuadas), espaços, hífens e apóstrofos
+        value = value.strip()
+        if not value:
+            raise ValueError("Name cannot be empty")
+        if len(value) < 2:
+            raise ValueError("Name must be at least 2 characters")
+        # Allows letters (including accented characters), spaces, hyphens, and apostrophes
         if not re.match(r"^[\w\s\-']+$", value, re.UNICODE):
             raise ValueError("Name can only contain letters, spaces, hyphens, and apostrophes")
         return value
@@ -36,27 +41,64 @@ class PatientInfoArgs(BaseModel):
 
 class InsuranceInfoArgs(BaseModel):
     """Validation model for insurance information arguments."""
-    payer_name: Optional[str] = Field(None, min_length=2)
+    payer_name: Optional[str] = None
     insurance_id: Optional[str] = None
+    
+    @field_validator("insurance_id")
+    @classmethod
+    def validate_insurance_id(cls, value: Optional[str]) -> Optional[str]:
+        """Validate insurance ID - treats empty strings as None."""
+        if value is None:
+            return value
+        value = value.strip()
+        # Treat empty string as None, consistent with state validator
+        if not value:
+            return None
+        return value
 
 
 class ChiefComplaintArgs(BaseModel):
     """Validation model for chief complaint arguments."""
-    chief_complaint: Optional[str] = Field(None, min_length=3)
+    chief_complaint: Optional[str] = None
 
 
 class AddressInfoArgs(BaseModel):
     """Validation model for address information arguments."""
-    street: Optional[str] = Field(None, min_length=3)
-    city: Optional[str] = Field(None, min_length=2)
+    street: Optional[str] = None
+    city: Optional[str] = None
     state: Optional[str] = None
     cep: Optional[str] = None
     
     @field_validator("cep")
     @classmethod
     def validate_cep(cls, value: Optional[str]) -> Optional[str]:
-        """Valida formato de CEP brasileiro."""
+        """Validate Brazilian ZIP code (CEP) format."""
         return validate_cep_format(value)
+    
+    @field_validator("state")
+    @classmethod
+    def validate_state(cls, value: Optional[str]) -> Optional[str]:
+        """Validate Brazilian state abbreviation (UF)."""
+        if value is None:
+            return value
+        
+        value = value.strip().upper()
+        
+        # Treat empty string as None
+        if not value:
+            return None
+        
+        # Valid Brazilian state codes
+        valid_states = [
+            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
+            "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
+            "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+        ]
+        
+        if value not in valid_states:
+            raise ValueError(f"State must be a valid 2-letter code (e.g., SP, RJ, MG)")
+        
+        return value
 
 
 class AppointmentInfoArgs(BaseModel):
@@ -94,7 +136,7 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
     Returns:
         Tuple of (validated_args_dict, error_message)
         If validation succeeds, error_message is None
-        If validation fails, error_message contains the error description
+        If validation fails, returns empty dict to prevent invalid data from being used
     """
     try:
         validated = model_class(**args)
@@ -107,9 +149,8 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
             error_messages.append(f"{field}: {msg}")
         error_str = "; ".join(error_messages)
         logger.warning(f"Validation error: {error_str}")
-        # Apply same exclude_none logic as success case for consistency
-        cleaned_args = {key: value for key, value in args.items() if value is not None}
-        return cleaned_args, f"Validation error: {error_str}"
+        # On validation failure, do not return potentially invalid input data
+        return {}, f"Validation error: {error_str}"
 
 
 # ============================================================
@@ -158,6 +199,14 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
     if error:
         return FunctionResult(
             message=f"Could not save patient information: {error}",
+            success=False,
+            data=arguments
+        )
+    
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
             success=False,
             data=arguments
         )
@@ -233,6 +282,14 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             data=arguments
         )
     
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
+            success=False,
+            data=arguments
+        )
+    
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -294,6 +351,14 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
             data=arguments
         )
     
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
+            success=False,
+            data=arguments
+        )
+    
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -323,25 +388,25 @@ ADDRESS_INFO_TOOL = {
     "type": "function",
     "function": {
         "name": "collect_address_info",
-        "description": "Coleta informações de endereço do paciente incluindo rua, cidade, estado e CEP. Você DEVE coletar TODOS os quatro campos (rua, cidade, estado e CEP) do paciente. Para endereços brasileiros, o estado deve ser a sigla de 2 letras (ex: 'SP', 'RJ', 'MG'). O CEP deve ter 8 dígitos, podendo ser informado com ou sem hífen (ex: '01310-100' ou '01310100').",
+        "description": "Collect patient's address information including street, city, state, and ZIP/CEP code. You MUST collect ALL four fields (street, city, state, and ZIP/CEP) from the patient. For Brazilian addresses, the state should be the 2-letter abbreviation (e.g., 'SP', 'RJ', 'MG'). The CEP should have 8 digits and can be provided with or without a hyphen (e.g., '01310-100' or '01310100').",
         "parameters": {
             "type": "object",
             "properties": {
                 "street": {
                     "type": "string",
-                    "description": "Endereço da rua do paciente (ex: 'Rua das Flores, 123' ou 'Avenida Paulista, 1000 Apto 5B') - OBRIGATÓRIO"
+                    "description": "Patient's street address (e.g., 'Rua das Flores, 123' or 'Avenida Paulista, 1000 Apt 5B') - REQUIRED"
                 },
                 "city": {
                     "type": "string",
-                    "description": "Cidade do paciente (ex: 'São Paulo', 'Rio de Janeiro', 'Belo Horizonte') - OBRIGATÓRIO"
+                    "description": "Patient's city (e.g., 'São Paulo', 'Rio de Janeiro', 'Belo Horizonte') - REQUIRED"
                 },
                 "state": {
                     "type": "string",
-                    "description": "Estado do paciente (sigla UF com 2 letras, ex: 'SP', 'RJ', 'MG') - OBRIGATÓRIO"
+                    "description": "Patient's state (2-letter state abbreviation, e.g., 'SP', 'RJ', 'MG') - REQUIRED"
                 },
                 "cep": {
                     "type": "string",
-                    "description": "CEP brasileiro do paciente (8 dígitos, ex: '01310-100' ou '01310100') - OBRIGATÓRIO. Se fornecido apenas o CEP, os outros campos podem ser autocompletados."
+                    "description": "Brazilian ZIP code/CEP (8 digits, e.g., '01310-100' or '01310100') - REQUIRED. If only the CEP is provided, other fields can be auto-completed."
                 }
             },
             "required": []
@@ -353,7 +418,7 @@ ADDRESS_INFO_TOOL = {
 def handle_collect_address_info(arguments: dict, session: SessionContext) -> FunctionResult:
     """Handle the collect_address_info function call and update patient.
     
-    Integrado com ViaCEP para autocompletar endereço brasileiro quando CEP é fornecido.
+    Integrated with ViaCEP to auto-complete Brazilian addresses when CEP is provided.
     
     Args:
         arguments: Dictionary containing address information fields (any can be partial)
@@ -366,37 +431,37 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     validated_args, error = validate_function_args(arguments, AddressInfoArgs)
     if error:
         return FunctionResult(
-            message=f"Não foi possível salvar o endereço: {error}",
+            message=f"Could not save address: {error}",
             success=False,
             data=arguments
         )
     
-    # Se apenas CEP foi fornecido, tenta autocompletar com ViaCEP
+    # If only CEP was provided, try to auto-complete with ViaCEP
     if "cep" in validated_args and validated_args["cep"]:
         cep = validated_args["cep"]
         
-        # Se apenas CEP foi fornecido (sem outros campos), consulta ViaCEP
+        # If only CEP was provided (without other fields), query ViaCEP
         if not any(k in validated_args for k in ["street", "city", "state"]):
-            spinner = show_loading("Consultando CEP na base de dados...")
+            spinner = show_loading("Looking up ZIP code in database...")
             spinner.start()
             
             try:
                 dados_cep = consultar_cep(cep)
                 
-                # Extrai dados padronizados
+                # Extract standardized data
                 endereco_completo = extrair_dados_endereco(dados_cep)
                 
-                # Atualiza validated_args com dados da ViaCEP
+                # Update validated_args with ViaCEP data
                 validated_args.update(endereco_completo)
                 
                 spinner.stop()
-                logger.info(f"CEP {cep} encontrado: {endereco_completo.get('city')}/{endereco_completo.get('state')}")
+                logger.info(f"CEP {cep} found: {endereco_completo.get('city')}/{endereco_completo.get('state')}")
 
             except Exception as e:
                 spinner.stop()
-                logger.error(f"Erro ao consultar CEP: {str(e)}")
+                logger.error(f"Error looking up ZIP code: {str(e)}")
                 return FunctionResult(
-                    message=f"Não foi possível consultar o CEP. Por favor, forneça o endereço completo.",
+                    message=f"Could not look up ZIP code. Please provide the complete address.",
                     success=False,
                     data=arguments
                 )
@@ -407,7 +472,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     except ValidationError as e:
         error_msg = "; ".join([f"{err['loc'][0]}: {err['msg']}" for err in e.errors()])
         return FunctionResult(
-            message=f"Erro ao salvar endereço: {error_msg}",
+            message=f"Error saving address: {error_msg}",
             success=False,
             data=arguments
         )
@@ -415,13 +480,13 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     # Build confirmation message with collected fields
     collected_parts = []
     if "street" in validated_args and validated_args["street"]:
-        collected_parts.append(f"Rua: {validated_args['street']}")
+        collected_parts.append(f"Street: {validated_args['street']}")
     if "city" in validated_args and validated_args["city"]:
-        collected_parts.append(f"Cidade: {validated_args['city']}")
+        collected_parts.append(f"City: {validated_args['city']}")
     if "state" in validated_args and validated_args["state"]:
-        collected_parts.append(f"Estado: {validated_args['state']}")
+        collected_parts.append(f"State: {validated_args['state']}")
     if "cep" in validated_args and validated_args["cep"]:
-        collected_parts.append(f"CEP: {validated_args['cep']}")
+        collected_parts.append(f"ZIP/CEP: {validated_args['cep']}")
     
     # Check if all address fields are now complete
     all_fields_complete = all([
@@ -435,13 +500,13 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     trigger_action = None
     
     if collected_parts:
-        message = f"Informações de endereço salvas:\n" + "\n".join(collected_parts)
+        message = f"Address information saved:\n" + "\n".join(collected_parts)
     else:
-        message = "Informações de endereço salvas."
+        message = "Address information saved."
     
     # If all fields are complete, proceed to doctors selection
     if all_fields_complete:
-        message += "\n\n✓ Endereço completo registrado!"
+        message += "\n\n✓ Complete address registered!"
         
         # Signal to display doctors
         trigger_action = "display_doctors"
@@ -561,6 +626,14 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
     if error:
         return FunctionResult(
             message=f"Could not save appointment information: {error}",
+            success=False,
+            data=arguments
+        )
+    
+    # Check if any fields were provided
+    if not validated_args:
+        return FunctionResult(
+            message="No fields provided to save",
             success=False,
             data=arguments
         )
