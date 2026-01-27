@@ -9,6 +9,7 @@ Documentation: https://viacep.com.br/
 
 import logging
 import re
+import time
 from typing import Dict
 import requests
 from tenacity import (
@@ -20,6 +21,43 @@ from tenacity import (
 )
 
 logger = logging.getLogger(__name__)
+
+# In-memory cache for CEP lookups to prevent abuse
+# Cache structure: {cep: (data, timestamp)}
+_cep_cache: Dict[str, tuple[Dict, float]] = {}
+_CACHE_TTL_SECONDS = 3600  # Cache CEP lookups for 1 hour
+
+
+def _get_cached_cep(cep: str) -> Dict | None:
+    """Get cached CEP data if available and not expired.
+    
+    Args:
+        cep: Clean CEP string (8 digits)
+        
+    Returns:
+        Cached data if available and fresh, None otherwise
+    """
+    if cep in _cep_cache:
+        data, timestamp = _cep_cache[cep]
+        if time.time() - timestamp < _CACHE_TTL_SECONDS:
+            logger.debug(f"CEP {cep} found in cache")
+            return data
+        else:
+            # Remove expired entry
+            del _cep_cache[cep]
+            logger.debug(f"CEP {cep} cache expired")
+    return None
+
+
+def _cache_cep(cep: str, data: Dict) -> None:
+    """Cache CEP lookup data.
+    
+    Args:
+        cep: Clean CEP string (8 digits)
+        data: CEP data to cache
+    """
+    _cep_cache[cep] = (data, time.time())
+    logger.debug(f"CEP {cep} cached")
 
 
 @retry(
@@ -35,6 +73,9 @@ def consultar_cep(cep: str) -> Dict:
     
     The function automatically retries on network failures,
     attempting up to 3 times with exponential backoff.
+    
+    Results are cached for 1 hour to prevent excessive API calls
+    and potential abuse.
     
     Args:
         cep: Brazilian CEP (with or without formatting)
@@ -70,6 +111,11 @@ def consultar_cep(cep: str) -> Dict:
     if len(cep_limpo) != 8:
         raise ValueError(f"CEP must have 8 digits. Received: {cep}")
     
+    # Check cache first
+    cached_data = _get_cached_cep(cep_limpo)
+    if cached_data is not None:
+        return cached_data
+    
     # Build ViaCEP API URL
     url = f"https://viacep.com.br/ws/{cep_limpo}/json/"
     
@@ -87,6 +133,9 @@ def consultar_cep(cep: str) -> Dict:
         raise ValueError(f"CEP {cep} not found")
     
     logger.info(f"CEP {cep_limpo} found: {dados.get('logradouro', 'N/A')}, {dados.get('localidade', 'N/A')}/{dados.get('uf', 'N/A')}")
+    
+    # Cache the result
+    _cache_cep(cep_limpo, dados)
     
     return dados
 
