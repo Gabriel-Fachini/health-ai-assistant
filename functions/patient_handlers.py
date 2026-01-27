@@ -18,8 +18,8 @@ logger = logging.getLogger(__name__)
 
 class PatientInfoArgs(BaseModel):
     """Validation model for patient information arguments."""
-    first_name: Optional[str] = Field(None, min_length=2)
-    last_name: Optional[str] = Field(None, min_length=2)
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
     date_of_birth: Optional[str] = None
     
     @field_validator("first_name", "last_name")
@@ -28,6 +28,11 @@ class PatientInfoArgs(BaseModel):
         """Validate name fields - accepts Unicode characters for international names."""
         if value is None:
             return value
+        value = value.strip()
+        if not value:
+            raise ValueError("Name cannot be empty")
+        if len(value) < 2:
+            raise ValueError("Name must be at least 2 characters")
         # Permite letras (incluindo acentuadas), espaços, hífens e apóstrofos
         if not re.match(r"^[\w\s\-']+$", value, re.UNICODE):
             raise ValueError("Name can only contain letters, spaces, hyphens, and apostrophes")
@@ -94,7 +99,7 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
     Returns:
         Tuple of (validated_args_dict, error_message)
         If validation succeeds, error_message is None
-        If validation fails, error_message contains the error description
+        If validation fails, returns empty dict to prevent invalid data from being used
     """
     try:
         validated = model_class(**args)
@@ -107,9 +112,8 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
             error_messages.append(f"{field}: {msg}")
         error_str = "; ".join(error_messages)
         logger.warning(f"Validation error: {error_str}")
-        # Apply same exclude_none logic as success case for consistency
-        cleaned_args = {key: value for key, value in args.items() if value is not None}
-        return cleaned_args, f"Validation error: {error_str}"
+        # On validation failure, do not return potentially invalid input data
+        return {}, f"Validation error: {error_str}"
 
 
 # ============================================================

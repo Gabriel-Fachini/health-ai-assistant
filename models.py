@@ -117,8 +117,9 @@ class Patient(BaseModel):
         if value is None:
             return value
         value = value.strip()
+        # Treat empty string as None, consistent with state validator
         if not value:
-            raise ValueError("Insurance ID cannot be empty")
+            return None
         return value
     
     def update(self, **kwargs) -> None:

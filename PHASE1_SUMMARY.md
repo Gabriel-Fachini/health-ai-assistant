@@ -67,6 +67,11 @@ Phase 1 has been successfully completed, adding **Foundation and Reliability** i
 - Logged warnings on retry attempts
 - Prevents user disruption from transient issues
 
+**Note on Streaming**: The streaming function (`stream_message`) does not use retry logic because 
+generators cannot be safely retried once they start yielding values. If a streaming call fails, 
+the error is raised immediately. For critical operations requiring maximum resilience, use 
+non-streaming API calls (`send_message`).
+
 ---
 
 ### ✅ 3. LiteLLM Migration (Provider-Agnostic)
@@ -118,9 +123,9 @@ LLM_MODEL=ollama/llama2
 
 Added to `pyproject.toml`:
 ```toml
-pydantic = "^2.10.0"   # Data validation
-tenacity = "^9.0.0"    # Retry with exponential backoff
-litellm = "^1.57.0"    # Provider-agnostic LLM interface
+pydantic = "^2.10.0"       # Data validation
+tenacity = "^9.0.0"        # Retry with exponential backoff
+litellm = ">=1.57,<2.0"    # Provider-agnostic LLM interface
 ```
 
 ---

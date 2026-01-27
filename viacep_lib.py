@@ -156,19 +156,22 @@ def validar_formato_cep(cep: str) -> bool:
 
 
 def validate_cep_format(value: str | None) -> str | None:
-    """Valida e formata CEP brasileiro para uso com Pydantic validators.
+    """Validate and format Brazilian CEP for use with Pydantic validators.
     
-    Esta função é projetada para ser usada como validator do Pydantic,
-    validando e formatando CEPs brasileiros de forma consistente.
+    This function is specifically designed to be used as a Pydantic field validator,
+    providing consistent validation and formatting of Brazilian postal codes (CEP).
+    
+    Note: This function is intended for Pydantic validators. For standalone validation
+    without formatting, use validar_formato_cep() instead.
     
     Args:
-        value: CEP string que pode conter ou não formatação, ou None
+        value: CEP string with or without formatting, or None
         
     Returns:
-        CEP formatado no padrão XXXXX-XXX ou None se value for None
+        Formatted CEP in XXXXX-XXX pattern, or None if value is None
         
     Raises:
-        ValueError: Se o CEP não tiver 8 dígitos
+        ValueError: If the CEP does not have exactly 8 digits
         
     Examples:
         >>> validate_cep_format("01310100")
@@ -195,36 +198,6 @@ def validate_cep_format(value: str | None) -> str | None:
     
     # Formata: 12345-678
     return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
-
-
-def validar_formato_cep(cep: str) -> bool:
-    """
-    Validate CEP format without querying the API.
-    
-    Only checks if the CEP has 8 numeric digits,
-    without validating if the CEP actually exists.
-    
-    Args:
-        cep: CEP to validate
-    
-    Returns:
-        True if format is valid, False otherwise
-    
-    Example:
-        >>> validar_formato_cep("01310-100")
-        True
-        >>> validar_formato_cep("01310100")
-        True
-        >>> validar_formato_cep("123")
-        False
-        >>> validar_formato_cep("ABCDEFGH")
-        False
-    """
-    # Remove non-numeric characters
-    cep_limpo = re.sub(r'[^0-9]', '', cep)
-    
-    # Validate if it has exactly 8 digits
-    return len(cep_limpo) == 8
 
 
 def extrair_dados_endereco(dados_cep: Dict) -> Dict:
