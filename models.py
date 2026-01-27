@@ -5,6 +5,7 @@ import re
 from datetime import datetime
 from typing import Optional
 from pydantic import BaseModel, Field, field_validator, ConfigDict
+from viacep_lib import validate_cep_format
 
 logger = logging.getLogger(__name__)
 
@@ -82,18 +83,7 @@ class Patient(BaseModel):
     @classmethod
     def validate_cep(cls, value: Optional[str]) -> Optional[str]:
         """Valida formato de CEP brasileiro."""
-        if value is None:
-            return value
-        value = value.strip()
-        # Remove caracteres não numéricos
-        cep_limpo = re.sub(r'[^0-9]', '', value)
-        
-        # CEP brasileiro tem 8 dígitos
-        if len(cep_limpo) != 8:
-            raise ValueError("CEP deve ter 8 dígitos")
-        
-        # Formata: 12345-678
-        return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
+        return validate_cep_format(value)
     
     @field_validator("state")
     @classmethod
@@ -101,7 +91,12 @@ class Patient(BaseModel):
         """Valida sigla de estado brasileiro (UF)."""
         if value is None:
             return value
+        
         value = value.strip().upper()
+        
+        # Treat empty string as None
+        if not value:
+            return None
         
         # Lista de UFs válidas
         ufs_validas = [
@@ -134,10 +129,20 @@ class Patient(BaseModel):
         
         Raises:
             ValidationError: If validation fails for any field
+            ValueError: If unknown fields are provided (consistent with extra='forbid')
         """
+        # Check for unknown fields first (consistent with extra='forbid')
+        # Access model_fields from the class, not the instance (Pydantic V2 best practice)
+        unknown_fields = [key for key in kwargs.keys() if key not in Patient.model_fields]
+        if unknown_fields:
+            raise ValueError(
+                f"Unknown field(s): {', '.join(unknown_fields)}. "
+                f"Valid fields are: {', '.join(Patient.model_fields.keys())}"
+            )
+        
+        # Update known fields with validation
         for key, value in kwargs.items():
-            if key in self.model_fields:
-                setattr(self, key, value)
+            setattr(self, key, value)
     
     def get_full_name(self) -> Optional[str]:
         """Get patient's full name.

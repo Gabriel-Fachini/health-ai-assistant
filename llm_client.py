@@ -119,19 +119,13 @@ def send_message(
     
     try:
         response = completion(**kwargs)
-        return response.choices[0].message
+        # LiteLLM returns ModelResponse with standard OpenAI-compatible structure
+        return response.choices[0].message  # type: ignore[union-attr]
     except Exception as e:
         logger.error(f"LLM request failed: {str(e)}")
         raise
 
 
-@retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=1, max=10),
-    retry=retry_if_exception_type(RETRY_EXCEPTIONS),
-    before_sleep=before_sleep_log(logger, logging.WARNING),
-    reraise=True,
-)
 def stream_message(
     messages: list[ChatCompletionMessageParam],
     model: Optional[str] = None,
@@ -141,8 +135,9 @@ def stream_message(
 ) -> Generator[str, None, None]:
     """Stream messages from LLM and yield text chunks.
     
-    Automatically retries on rate limits, timeouts, and server errors
-    with exponential backoff (max 3 attempts).
+    Note: This function does not use retry logic because generators cannot be
+    safely retried once they start yielding values. If streaming fails, the
+    error is raised immediately and the user can retry the entire interaction.
     
     Note: Streaming with function calls will still receive the full response.
     Only the final conversational response will be streamed.
@@ -173,23 +168,19 @@ def stream_message(
     if tools:
         kwargs["tools"] = tools
     
+    # Add fallback models if configured
+    fallback_models = get_fallback_models()
+    if fallback_models:
+        kwargs["fallbacks"] = fallback_models
+        logger.info(f"Using model {model} with fallbacks: {fallback_models}")
+    
     try:
         response = completion(**kwargs)
+        # LiteLLM streaming returns chunks with .choices[0].delta.content
         for chunk in response:
-            # Chunk pode ser dict ou objeto, dependendo do provider
-            if isinstance(chunk, dict):
-                choices = chunk.get('choices', [])
-                if choices and len(choices) > 0:
-                    delta = choices[0].get('delta', {})
-                    content = delta.get('content')
-                    if content:
-                        yield content
-            else:
-                # Objeto com atributos
-                if hasattr(chunk, 'choices') and len(chunk.choices) > 0:
-                    delta = chunk.choices[0].delta
-                    if hasattr(delta, 'content') and delta.content:
-                        yield delta.content
+            # Access delta content directly as per LiteLLM docs
+            if chunk.choices[0].delta.content:  # type: ignore[union-attr]
+                yield chunk.choices[0].delta.content  # type: ignore[union-attr]
     except Exception as e:
         logger.error(f"LLM streaming failed: {str(e)}")
         raise

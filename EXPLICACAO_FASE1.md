@@ -77,7 +77,7 @@ class Patient(BaseModel):
     
     @field_validator("first_name", "last_name")
     @classmethod
-    def validate_name(class_, value: Optional[str]) -> Optional[str]:
+    def validate_name(cls, value: Optional[str]) -> Optional[str]:
         """Valida campos de nome - aceita caracteres Unicode para nomes internacionais."""
         if value is None:
             return value
@@ -109,16 +109,16 @@ O decorador `@field_validator` permite criar **regras de validação customizada
 ```python
 @field_validator("nome_do_campo")
 @classmethod
-def nome_da_funcao(class_, value: TipoDoValor) -> TipoDoValor:
+def nome_da_funcao(cls, value: TipoDoValor) -> TipoDoValor:
     # Validação aqui
     return value
 ```
 
 #### Parâmetros do Validador
 
-**`class_`** (primeiro parâmetro):
+**`cls`** (primeiro parâmetro):
 - É uma referência à **classe** do modelo (não à instância)
-- Por convenção, usávamos `cls`, mas mudamos para `class_` para maior legibilidade
+- Por convenção, usávamos `cls`, mas mudamos para `cls` para maior legibilidade
 - É obrigatório por ser um `@classmethod`
 - Permite acessar outros campos ou métodos da classe se necessário
 
@@ -132,9 +132,9 @@ def nome_da_funcao(class_, value: TipoDoValor) -> TipoDoValor:
 ```python
 @field_validator("cep")
 @classmethod
-def validate_cep(class_, value: Optional[str]) -> Optional[str]:
+def validate_cep(cls, value: Optional[str]) -> Optional[str]:
     """
-    class_ = A classe Patient (não uma instância específica)
+    cls = A classe Patient (não uma instância específica)
     value = O valor do CEP sendo validado (ex: "01310100" ou "01310-100")
     
     Retorna: O valor formatado ou levanta ValueError
@@ -597,7 +597,7 @@ Para adequar o sistema ao contexto brasileiro, todas as referências a "ZIP code
 ```python
 @field_validator("cep")
 @classmethod
-def validate_cep(class_, value: Optional[str]) -> Optional[str]:
+def validate_cep(cls, value: Optional[str]) -> Optional[str]:
     """Valida formato de CEP brasileiro."""
     if value is None:
         return value
@@ -626,7 +626,7 @@ def validate_cep(class_, value: Optional[str]) -> Optional[str]:
 ```python
 @field_validator("state")
 @classmethod
-def validate_state(class_, value: Optional[str]) -> Optional[str]:
+def validate_state(cls, value: Optional[str]) -> Optional[str]:
     """Valida sigla de estado brasileiro (UF)."""
     if value is None:
         return value
@@ -823,7 +823,7 @@ Mudamos a validação de nomes para aceitar caracteres Unicode, essencial para n
 ```python
 @field_validator("first_name", "last_name")
 @classmethod
-def validate_name(class_, value: Optional[str]) -> Optional[str]:
+def validate_name(cls, value: Optional[str]) -> Optional[str]:
     """Valida campos de nome - aceita caracteres Unicode."""
     if value is None:
         return value
@@ -1134,11 +1134,11 @@ class Patient(BaseModel):
 
 Os validadores Pydantic usam dois parâmetros principais:
 
-**`class_`** (primeiro parâmetro):
+**`cls`** (primeiro parâmetro):
 - Referência à **classe** do modelo (não à instância)
 - Obrigatório por ser um `@classmethod`
 - Permite acessar outros campos ou métodos da classe
-- Antes usávamos `cls`, mudamos para `class_` para melhor legibilidade
+- Antes usávamos `cls`, mudamos para `cls` para melhor legibilidade
 
 **`value`** (segundo parâmetro):
 - O **valor atual do campo** sendo validado
@@ -1149,9 +1149,9 @@ Os validadores Pydantic usam dois parâmetros principais:
 ```python
 @field_validator("cep")
 @classmethod
-def validate_cep(class_, value: Optional[str]) -> Optional[str]:
+def validate_cep(cls, value: Optional[str]) -> Optional[str]:
     """
-    class_ = Referência à classe Patient
+    cls = Referência à classe Patient
     value = Valor do CEP (ex: "01310100")
     """
     if value is None:

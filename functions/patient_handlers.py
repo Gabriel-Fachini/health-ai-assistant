@@ -5,8 +5,7 @@ from typing import Optional
 from pydantic import BaseModel, Field, ValidationError, field_validator
 import re
 from mock_data import MOCK_DOCTORS
-from google_maps_lib import validate_address, format_validation_message
-from viacep_lib import consultar_cep, extrair_dados_endereco
+from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
 from ui import show_loading
 from session import SessionContext, FunctionResult
 
@@ -25,7 +24,7 @@ class PatientInfoArgs(BaseModel):
     
     @field_validator("first_name", "last_name")
     @classmethod
-    def validate_name(class_, value: Optional[str]) -> Optional[str]:
+    def validate_name(cls, value: Optional[str]) -> Optional[str]:
         """Validate name fields - accepts Unicode characters for international names."""
         if value is None:
             return value
@@ -55,19 +54,9 @@ class AddressInfoArgs(BaseModel):
     
     @field_validator("cep")
     @classmethod
-    def validate_cep(class_, value: Optional[str]) -> Optional[str]:
+    def validate_cep(cls, value: Optional[str]) -> Optional[str]:
         """Valida formato de CEP brasileiro."""
-        if value is None:
-            return value
-        # Remove caracteres não numéricos
-        cep_limpo = re.sub(r'[^0-9]', '', value)
-        
-        # CEP brasileiro tem 8 dígitos
-        if len(cep_limpo) != 8:
-            raise ValueError("CEP deve ter 8 dígitos")
-        
-        # Retorna formatado
-        return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
+        return validate_cep_format(value)
 
 
 class AppointmentInfoArgs(BaseModel):
@@ -118,7 +107,9 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
             error_messages.append(f"{field}: {msg}")
         error_str = "; ".join(error_messages)
         logger.warning(f"Validation error: {error_str}")
-        return args, f"Validation error: {error_str}"
+        # Apply same exclude_none logic as success case for consistency
+        cleaned_args = {key: value for key, value in args.items() if value is not None}
+        return cleaned_args, f"Validation error: {error_str}"
 
 
 # ============================================================
@@ -392,22 +383,15 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
             try:
                 dados_cep = consultar_cep(cep)
                 
-                if not dados_cep.get("erro"):
-                    # Extrai dados padronizados
-                    endereco_completo = extrair_dados_endereco(dados_cep)
-                    
-                    # Atualiza validated_args com dados da ViaCEP
-                    validated_args.update(endereco_completo)
-                    
-                    spinner.stop()
-                    logger.info(f"CEP {cep} encontrado: {endereco_completo.get('city')}/{endereco_completo.get('state')}")
-                else:
-                    spinner.stop()
-                    return FunctionResult(
-                        message=f"CEP {cep} não encontrado. Por favor, verifique o CEP ou forneça o endereço completo.",
-                        success=False,
-                        data=arguments
-                    )
+                # Extrai dados padronizados
+                endereco_completo = extrair_dados_endereco(dados_cep)
+                
+                # Atualiza validated_args com dados da ViaCEP
+                validated_args.update(endereco_completo)
+                
+                spinner.stop()
+                logger.info(f"CEP {cep} encontrado: {endereco_completo.get('city')}/{endereco_completo.get('state')}")
+
             except Exception as e:
                 spinner.stop()
                 logger.error(f"Erro ao consultar CEP: {str(e)}")

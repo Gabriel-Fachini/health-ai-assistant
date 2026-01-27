@@ -1,8 +1,8 @@
 """
 Library for Brazilian CEP (postal code) lookup using the ViaCEP API.
 
-ViaCEP is a free API from the Brazilian Postal Service that allows querying
-address information from a CEP (postal code).
+ViaCEP is a free API that provides Brazilian Postal Service (Correios) address
+data and allows querying address information from a CEP (postal code).
 
 Documentation: https://viacep.com.br/
 """
@@ -148,6 +148,78 @@ def validar_formato_cep(cep: str) -> bool:
         >>> validar_formato_cep("ABCDEFGH")
         False
     """
+    try:
+        cep_limpo = re.sub(r'[^0-9]', '', cep)
+        return len(cep_limpo) == 8
+    except (TypeError, AttributeError):
+        return False
+
+
+def validate_cep_format(value: str | None) -> str | None:
+    """Valida e formata CEP brasileiro para uso com Pydantic validators.
+    
+    Esta função é projetada para ser usada como validator do Pydantic,
+    validando e formatando CEPs brasileiros de forma consistente.
+    
+    Args:
+        value: CEP string que pode conter ou não formatação, ou None
+        
+    Returns:
+        CEP formatado no padrão XXXXX-XXX ou None se value for None
+        
+    Raises:
+        ValueError: Se o CEP não tiver 8 dígitos
+        
+    Examples:
+        >>> validate_cep_format("01310100")
+        '01310-100'
+        >>> validate_cep_format("01310-100")
+        '01310-100'
+        >>> validate_cep_format(None)
+        None
+        >>> validate_cep_format("  01310-100  ")
+        '01310-100'
+    """
+    if value is None:
+        return value
+    
+    # Remove espaços em branco nas extremidades
+    value = value.strip()
+    
+    # Remove caracteres não numéricos
+    cep_limpo = re.sub(r'[^0-9]', '', value)
+    
+    # CEP brasileiro tem 8 dígitos
+    if len(cep_limpo) != 8:
+        raise ValueError("CEP deve ter 8 dígitos")
+    
+    # Formata: 12345-678
+    return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
+
+
+def validar_formato_cep(cep: str) -> bool:
+    """
+    Validate CEP format without querying the API.
+    
+    Only checks if the CEP has 8 numeric digits,
+    without validating if the CEP actually exists.
+    
+    Args:
+        cep: CEP to validate
+    
+    Returns:
+        True if format is valid, False otherwise
+    
+    Example:
+        >>> validar_formato_cep("01310-100")
+        True
+        >>> validar_formato_cep("01310100")
+        True
+        >>> validar_formato_cep("123")
+        False
+        >>> validar_formato_cep("ABCDEFGH")
+        False
+    """
     # Remove non-numeric characters
     cep_limpo = re.sub(r'[^0-9]', '', cep)
     
@@ -162,11 +234,15 @@ def extrair_dados_endereco(dados_cep: Dict) -> Dict:
     Converts the fields returned by the ViaCEP API to the field names
     used in the application's Patient model.
     
+    Note: Only includes fields with non-empty values to ensure proper
+    validation. Empty values would fail validation (e.g., state must be
+    a valid UF, not an empty string).
+    
     Args:
         dados_cep: Dictionary returned by the ViaCEP API
     
     Returns:
-        Dictionary with fields in Patient format:
+        Dictionary with fields in Patient format (excludes empty values):
         {
             "street": "Avenida Paulista",
             "city": "São Paulo",
@@ -185,12 +261,17 @@ def extrair_dados_endereco(dados_cep: Dict) -> Dict:
             'cep': '01310-100'
         }
     """
-    return {
+    # Map ViaCEP fields to Patient model fields
+    field_mapping = {
         "street": dados_cep.get("logradouro", ""),
         "city": dados_cep.get("localidade", ""),
         "state": dados_cep.get("uf", ""),
         "cep": dados_cep.get("cep", ""),
     }
+    
+    # Only include fields with non-empty values
+    # This ensures empty strings don't fail validation (e.g., state must be valid UF)
+    return {key: value for key, value in field_mapping.items() if value}
 
 
 # Usage example
