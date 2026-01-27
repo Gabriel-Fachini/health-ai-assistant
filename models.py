@@ -4,7 +4,7 @@ import logging
 import re
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel, Field, field_validator, ValidationError, ConfigDict
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +42,7 @@ class Patient(BaseModel):
     
     @field_validator("first_name", "last_name")
     @classmethod
-    def validate_name(class_, value: Optional[str]) -> Optional[str]:
+    def validate_name(cls, value: Optional[str]) -> Optional[str]:
         """Validate name fields - accepts Unicode characters for international names."""
         if value is None:
             return value
@@ -59,7 +59,7 @@ class Patient(BaseModel):
     
     @field_validator("date_of_birth")
     @classmethod
-    def validate_date_of_birth(class_, value: Optional[str]) -> Optional[str]:
+    def validate_date_of_birth(cls, value: Optional[str]) -> Optional[str]:
         """Validate date of birth format and range."""
         if value is None:
             return value
@@ -80,7 +80,7 @@ class Patient(BaseModel):
     
     @field_validator("cep")
     @classmethod
-    def validate_cep(class_, value: Optional[str]) -> Optional[str]:
+    def validate_cep(cls, value: Optional[str]) -> Optional[str]:
         """Valida formato de CEP brasileiro."""
         if value is None:
             return value
@@ -97,7 +97,7 @@ class Patient(BaseModel):
     
     @field_validator("state")
     @classmethod
-    def validate_state(class_, value: Optional[str]) -> Optional[str]:
+    def validate_state(cls, value: Optional[str]) -> Optional[str]:
         """Valida sigla de estado brasileiro (UF)."""
         if value is None:
             return value
@@ -117,7 +117,7 @@ class Patient(BaseModel):
     
     @field_validator("insurance_id")
     @classmethod
-    def validate_insurance_id(class_, value: Optional[str]) -> Optional[str]:
+    def validate_insurance_id(cls, value: Optional[str]) -> Optional[str]:
         """Validate insurance ID."""
         if value is None:
             return value
@@ -125,19 +125,6 @@ class Patient(BaseModel):
         if not value:
             raise ValueError("Insurance ID cannot be empty")
         return value
-    
-    def update(self, **kwargs) -> None:
-        """Update patient information with provided fields.
-        
-        Args:
-            **kwargs: Fields to update (e.g., first_name="John", last_name="Doe")
-        
-        Raises:
-            ValidationError: If validation fails for any field
-        """
-        for key, value in kwargs.items():
-            if key in self.model_fields:
-                setattr(self, key, value)
     
     def update(self, **kwargs) -> None:
         """Update patient information with provided fields.

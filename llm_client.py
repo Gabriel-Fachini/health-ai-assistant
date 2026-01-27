@@ -1,9 +1,18 @@
-"""LLM client library with LiteLLM for provider-agnostic access."""
+"""LLM client library with LiteLLM for provider-agnostic access.
+
+LiteLLM automatically detects and uses the appropriate API key based on the
+model provider prefix (e.g., "anthropic/", "openai/", "gemini/").
+It reads provider-specific API keys from environment variables:
+- OPENAI_API_KEY for OpenAI models
+- ANTHROPIC_API_KEY for Anthropic models  
+- GOOGLE_API_KEY for Google/Gemini models
+- And more: https://docs.litellm.ai/docs/set_keys
+"""
 
 import os
 import logging
 from typing import Optional, Generator, Any
-from litellm import completion, acompletion
+from litellm import completion
 from litellm.exceptions import (
     RateLimitError,
     Timeout,
@@ -12,7 +21,6 @@ from litellm.exceptions import (
     InternalServerError,
 )
 from openai.types.chat import ChatCompletionMessageParam
-from config import Config
 from tenacity import (
     retry,
     stop_after_attempt,
@@ -95,7 +103,6 @@ def send_message(
         "model": model,
         "messages": messages,
         "temperature": temperature,
-        "api_key": Config.OPENAI_API_KEY,
     }
     
     if max_tokens:
@@ -158,7 +165,6 @@ def stream_message(
         "messages": messages,
         "temperature": temperature,
         "stream": True,
-        "api_key": Config.OPENAI_API_KEY,
     }
     
     if max_tokens:

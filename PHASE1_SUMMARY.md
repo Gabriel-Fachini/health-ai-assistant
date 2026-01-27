@@ -18,7 +18,7 @@ Phase 1 has been successfully completed, adding **Foundation and Reliability** i
 - Added field validators for:
   - **Names**: Must be at least 2 characters, only letters, spaces, hyphens, and apostrophes
   - **Date of Birth**: Must be in YYYY-MM-DD format, not in the future, not more than 150 years ago
-  - **ZIP Code**: Must be in format 12345 or 12345-6789
+  - **CEP (Brazilian postal code)**: Must be 8 digits formatted as 12345-678
   - **Insurance ID**: Cannot be empty if provided
 
 **New Pydantic Models:**
@@ -39,7 +39,7 @@ Phase 1 has been successfully completed, adding **Foundation and Reliability** i
 ### ✅ 2. Retry Mechanism with Exponential Backoff
 
 **Files Modified:**
-- `openai_lib.py` - Added retry decorators to API calls
+- `llm_client.py` - Added retry decorators to API calls
 
 **Implementation:**
 ```python
@@ -72,7 +72,7 @@ Phase 1 has been successfully completed, adding **Foundation and Reliability** i
 ### ✅ 3. LiteLLM Migration (Provider-Agnostic)
 
 **Files Modified:**
-- `openai_lib.py` - Completely refactored to use LiteLLM
+- `llm_client.py` - Completely refactored to use LiteLLM
 - `config.py` - Added LLM configuration options
 
 **New Environment Variables:**
