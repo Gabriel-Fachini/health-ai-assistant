@@ -31,10 +31,10 @@ class Patient(BaseModel):
     chief_complaint: Optional[str] = Field(None, description="Chief complaint")
     
     # Demographics (Part 4)
-    street: Optional[str] = Field(None, description="Endereço (rua e número)")
-    city: Optional[str] = Field(None, description="Cidade")
-    state: Optional[str] = Field(None, description="Estado (sigla UF)")
-    cep: Optional[str] = Field(None, description="CEP brasileiro")
+    street: Optional[str] = Field(None, description="Street address")
+    city: Optional[str] = Field(None, description="City")
+    state: Optional[str] = Field(None, description="State (2-letter abbreviation)")
+    cep: Optional[str] = Field(None, description="Brazilian ZIP code (CEP)")
     
     # Appointment Information (Part 5)
     provider_id: Optional[str] = Field(None, description="Provider ID")
@@ -52,8 +52,8 @@ class Patient(BaseModel):
             raise ValueError("Name cannot be empty")
         if len(value) < 2:
             raise ValueError("Name must be at least 2 characters")
-        # Permite letras (incluindo acentuadas), espaços, hífens e apóstrofos
-        # \w em Python com regex permite letras Unicode
+        # Allows letters (including accented characters), spaces, hyphens, and apostrophes
+        # \w in Python regex allows Unicode letters
         if not re.match(r"^[\w\s\-']+$", value, re.UNICODE):
             raise ValueError("Name can only contain letters, spaces, hyphens, and apostrophes")
         return value
@@ -82,13 +82,13 @@ class Patient(BaseModel):
     @field_validator("cep")
     @classmethod
     def validate_cep(cls, value: Optional[str]) -> Optional[str]:
-        """Valida formato de CEP brasileiro."""
+        """Validate Brazilian ZIP code (CEP) format."""
         return validate_cep_format(value)
     
     @field_validator("state")
     @classmethod
     def validate_state(cls, value: Optional[str]) -> Optional[str]:
-        """Valida sigla de estado brasileiro (UF)."""
+        """Validate Brazilian state abbreviation (UF)."""
         if value is None:
             return value
         
@@ -98,15 +98,15 @@ class Patient(BaseModel):
         if not value:
             return None
         
-        # Lista de UFs válidas
-        ufs_validas = [
+        # Valid Brazilian state codes
+        valid_states = [
             "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
             "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
             "RS", "RO", "RR", "SC", "SP", "SE", "TO"
         ]
         
-        if value not in ufs_validas:
-            raise ValueError(f"Estado deve ser uma UF válida (ex: SP, RJ, MG)")
+        if value not in valid_states:
+            raise ValueError(f"State must be a valid 2-letter code (e.g., SP, RJ, MG)")
         
         return value
     
