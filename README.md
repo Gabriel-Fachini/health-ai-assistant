@@ -17,6 +17,10 @@ This Health AI Assistant simulates a professional medical receptionist, guiding 
 - **🔍 Smart Function Calling**: Uses OpenAI's function calling capabilities to structure data collection
 - **🌐 Multi-language Support**: Handles various date formats and address styles
 - **🧪 Comprehensive Testing**: Includes test suites for address validation and core functionality
+- **✅ Data Validation**: Pydantic-based validation for all patient data with custom validators
+- **🔄 Automatic Retry**: Exponential backoff retry mechanism for API failures (rate limits, timeouts, server errors)
+- **🌍 Provider-Agnostic**: LiteLLM integration allows switching between OpenAI, Anthropic, Google, and other providers
+- **🛡️ Resilient Architecture**: Handles temporary API failures gracefully with configurable fallback models
 
 ## 📁 Project Structure
 
@@ -72,6 +76,13 @@ health-ai-assistant/
    ```env
    OPENAI_API_KEY=your_openai_api_key_here
    GOOGLE_MAPS_API_KEY=your_google_maps_api_key_here
+   
+   # Optional: Configure LLM provider and model
+   # LLM_MODEL=gpt-4.1-nano  # Default OpenAI model
+   # LLM_MODEL=anthropic/claude-3-sonnet  # Use Anthropic Claude
+   
+   # Optional: Configure fallback models (comma-separated)
+   # LLM_FALLBACK_MODELS=anthropic/claude-3-sonnet,gpt-4
    ```
 
 ### Running the Application

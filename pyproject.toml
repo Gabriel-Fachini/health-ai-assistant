@@ -14,6 +14,10 @@ rich = "^13.7.0"
 yaspin = "^3.0.0"
 questionary = "^2.0.1"
 googlemaps = "^4.10.0"
+pydantic = "^2.10.0"
+tenacity = "^9.0.0"
+litellm = "^1.57"
+requests = "^2.31.0"
 
 [build-system]
 requires = ["poetry-core"]

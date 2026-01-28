@@ -4,7 +4,7 @@ import logging
 from dataclasses import dataclass, field
 from typing import Optional
 from models import Patient
-from openai_lib import ConversationHistory
+from llm_client import ConversationHistory
 
 logger = logging.getLogger(__name__)
 
