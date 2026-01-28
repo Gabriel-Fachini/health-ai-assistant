@@ -9,10 +9,7 @@ Documentation: https://viacep.com.br/
 
 import logging
 import re
-import time
 from typing import Dict
-from collections import OrderedDict
-from threading import Lock
 import requests
 from tenacity import (
     retry,
@@ -23,60 +20,6 @@ from tenacity import (
 )
 
 logger = logging.getLogger(__name__)
-
-# In-memory cache for CEP lookups to prevent abuse
-# Using OrderedDict for LRU behavior with thread safety
-_cep_cache: OrderedDict[str, tuple[Dict, float]] = OrderedDict()
-_cache_lock = Lock()
-_CACHE_TTL_SECONDS = 3600  # Cache CEP lookups for 1 hour
-_MAX_CACHE_SIZE = 1000  # Maximum number of cached entries
-
-
-def _get_cached_cep(cep: str) -> Dict | None:
-    """Get cached CEP data if available and not expired.
-    
-    Thread-safe implementation.
-    
-    Args:
-        cep: Clean CEP string (8 digits)
-        
-    Returns:
-        Cached data if available and fresh, None otherwise
-    """
-    with _cache_lock:
-        if cep in _cep_cache:
-            data, timestamp = _cep_cache[cep]
-            if time.time() - timestamp < _CACHE_TTL_SECONDS:
-                # Move to end to mark as recently used (LRU)
-                _cep_cache.move_to_end(cep)
-                logger.debug(f"CEP {cep} found in cache")
-                return data
-            else:
-                # Remove expired entry
-                del _cep_cache[cep]
-                logger.debug(f"CEP {cep} cache expired")
-        return None
-
-
-def _cache_cep(cep: str, data: Dict) -> None:
-    """Cache CEP lookup data with LRU eviction.
-    
-    Thread-safe implementation with maximum cache size limit.
-    
-    Args:
-        cep: Clean CEP string (8 digits)
-        data: CEP data to cache
-    """
-    with _cache_lock:
-        # If at max capacity, remove oldest entry (LRU)
-        if len(_cep_cache) >= _MAX_CACHE_SIZE:
-            oldest_cep = next(iter(_cep_cache))
-            del _cep_cache[oldest_cep]
-            logger.debug(f"Cache full, evicted oldest entry: {oldest_cep}")
-        
-        _cep_cache[cep] = (data, time.time())
-        logger.debug(f"CEP {cep} cached")
-
 
 
 @retry(
@@ -92,9 +35,6 @@ def consultar_cep(cep: str) -> Dict:
     
     The function automatically retries on network failures,
     attempting up to 3 times with exponential backoff.
-    
-    Results are cached for 1 hour to prevent excessive API calls
-    and potential abuse.
     
     Args:
         cep: Brazilian CEP (with or without formatting)
@@ -130,11 +70,6 @@ def consultar_cep(cep: str) -> Dict:
     if len(cep_limpo) != 8:
         raise ValueError(f"CEP must have 8 digits. Received: {cep}")
     
-    # Check cache first
-    cached_data = _get_cached_cep(cep_limpo)
-    if cached_data is not None:
-        return cached_data
-    
     # Build ViaCEP API URL
     url = f"https://viacep.com.br/ws/{cep_limpo}/json/"
     
@@ -152,9 +87,6 @@ def consultar_cep(cep: str) -> Dict:
         raise ValueError(f"CEP {cep} not found")
     
     logger.info(f"CEP {cep_limpo} found: {dados.get('logradouro', 'N/A')}, {dados.get('localidade', 'N/A')}/{dados.get('uf', 'N/A')}")
-    
-    # Cache the result
-    _cache_cep(cep_limpo, dados)
     
     return dados
 
@@ -266,7 +198,6 @@ def validate_cep_format(value: str | None) -> str | None:
     
     # Format: 12345-678
     return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
-
 
 def extrair_dados_endereco(dados_cep: Dict) -> Dict:
     """
