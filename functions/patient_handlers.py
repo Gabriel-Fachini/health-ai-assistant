@@ -2,7 +2,7 @@
 
 import logging
 from typing import Optional
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ValidationError, field_validator
 import re
 from mock_data import MOCK_DOCTORS
 from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
@@ -34,7 +34,7 @@ class PatientInfoArgs(BaseModel):
         if len(value) < 2:
             raise ValueError("Name must be at least 2 characters")
         # Allows letters (including accented characters), spaces, hyphens, and apostrophes
-        if not re.match(r"^[\w\s\-']+$", value, re.UNICODE):
+        if not re.match(r"^[a-zA-ZÀ-ÿ\s\-']+$", value, re.UNICODE):
             raise ValueError("Name can only contain letters, spaces, hyphens, and apostrophes")
         return value
 
@@ -126,7 +126,7 @@ def normalize_name(name: str) -> str:
 # VALIDATION WRAPPER FOR FUNCTION HANDLERS
 # ============================================================
 
-def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[dict, Optional[str]]:
+def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[Optional[dict], Optional[str]]:
     """Validate function arguments using a Pydantic model.
     
     Args:
@@ -136,7 +136,7 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
     Returns:
         Tuple of (validated_args_dict, error_message)
         If validation succeeds, error_message is None
-        If validation fails, returns empty dict to prevent invalid data from being used
+        If validation fails, returns None instead of validated data to prevent accidental use
     """
     try:
         validated = model_class(**args)
@@ -149,8 +149,8 @@ def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[di
             error_messages.append(f"{field}: {msg}")
         error_str = "; ".join(error_messages)
         logger.warning(f"Validation error: {error_str}")
-        # On validation failure, do not return potentially invalid input data
-        return {}, f"Validation error: {error_str}"
+        # On validation failure, return None to make the failure case explicit
+        return None, f"Validation error: {error_str}"
 
 
 # ============================================================
@@ -204,7 +204,7 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
         )
     
     # Check if any fields were provided
-    if not validated_args:
+    if validated_args is None or not validated_args:
         return FunctionResult(
             message="No fields provided to save",
             success=False,
@@ -283,7 +283,7 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
         )
     
     # Check if any fields were provided
-    if not validated_args:
+    if validated_args is None or not validated_args:
         return FunctionResult(
             message="No fields provided to save",
             success=False,
@@ -352,7 +352,7 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
         )
     
     # Check if any fields were provided
-    if not validated_args:
+    if validated_args is None or not validated_args:
         return FunctionResult(
             message="No fields provided to save",
             success=False,
@@ -432,6 +432,14 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     if error:
         return FunctionResult(
             message=f"Could not save address: {error}",
+            success=False,
+            data=arguments
+        )
+    
+    # Check if validation returned None
+    if validated_args is None:
+        return FunctionResult(
+            message="No valid fields provided to save",
             success=False,
             data=arguments
         )
@@ -631,7 +639,7 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
         )
     
     # Check if any fields were provided
-    if not validated_args:
+    if validated_args is None or not validated_args:
         return FunctionResult(
             message="No fields provided to save",
             success=False,

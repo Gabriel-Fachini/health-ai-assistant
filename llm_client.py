@@ -105,7 +105,7 @@ def send_message(
         "temperature": temperature,
     }
     
-    if max_tokens:
+    if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
     
     if tools:
@@ -133,11 +133,16 @@ def stream_message(
     max_tokens: Optional[int] = None,
     tools: Optional[list] = None,
 ) -> Generator[str, None, None]:
-    """Stream messages from LLM and yield text chunks.
+    """Note: This function does NOT use retry logic. Generators cannot be safely
+    retried once they start yielding values, so transient errors (e.g.,
+    timeouts, rate limits, or connection issues) will immediately raise an
+    exception and terminate the stream.
     
-    Note: This function does not use retry logic because generators cannot be
-    safely retried once they start yielding values. If streaming fails, the
-    error is raised immediately and the user can retry the entire interaction.
+    In contrast, the non-streaming message helpers in this module are wrapped
+    with retry logic for improved resilience. As a result, streaming calls are
+    inherently less resilient to transient failures than non-streaming calls.
+    Callers should be prepared to handle exceptions and, if appropriate,
+    retry the entire interaction at a higher level.
     
     Note: Streaming with function calls will still receive the full response.
     Only the final conversational response will be streamed.
@@ -148,9 +153,6 @@ def stream_message(
         temperature: Temperature setting
         max_tokens: Max tokens for response
         tools: Tools/functions available to the model
-        
-    Yields:
-        Text chunks from the response
     """
     if model is None:
         model = get_model()
@@ -162,7 +164,7 @@ def stream_message(
         "stream": True,
     }
     
-    if max_tokens:
+    if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
     
     if tools:

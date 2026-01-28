@@ -54,7 +54,7 @@ class Patient(BaseModel):
             raise ValueError("Name must be at least 2 characters")
         # Allows letters (including accented characters), spaces, hyphens, and apostrophes
         # \w in Python regex allows Unicode letters
-        if not re.match(r"^[\w\s\-']+$", value, re.UNICODE):
+        if not re.match(r"^[a-zA-ZÀ-ÿ\s\-']+$", value, re.UNICODE):
             raise ValueError("Name can only contain letters, spaces, hyphens, and apostrophes")
         return value
     
@@ -129,19 +129,10 @@ class Patient(BaseModel):
             **kwargs: Fields to update (e.g., first_name="John", last_name="Doe")
         
         Raises:
-            ValidationError: If validation fails for any field
-            ValueError: If unknown fields are provided (consistent with extra='forbid')
+            ValidationError: If validation fails for any field or unknown fields are provided
         """
-        # Check for unknown fields first (consistent with extra='forbid')
-        # Access model_fields from the class, not the instance (Pydantic V2 best practice)
-        unknown_fields = [key for key in kwargs.keys() if key not in Patient.model_fields]
-        if unknown_fields:
-            raise ValueError(
-                f"Unknown field(s): {', '.join(unknown_fields)}. "
-                f"Valid fields are: {', '.join(Patient.model_fields.keys())}"
-            )
-        
-        # Update known fields with validation
+        # Pydantic's extra='forbid' and validate_assignment=True automatically handle
+        # unknown field validation and field-level validation through setattr
         for key, value in kwargs.items():
             setattr(self, key, value)
     
