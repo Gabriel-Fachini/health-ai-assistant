@@ -7,7 +7,7 @@ import re
 from mock_data import MOCK_DOCTORS
 from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
 from ui import show_loading
-from session import SessionContext, FunctionResult
+from session import SessionContext, FunctionResult, ConversationStage
 
 logger = logging.getLogger(__name__)
 
@@ -233,6 +233,11 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Patient info updated: {collected_fields}")
     
+    # Advance stage if all patient info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.INSURANCE)
+        logger.info("Patient info stage complete, advanced to INSURANCE")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -306,6 +311,11 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Insurance info updated: {collected_fields}")
     
+    # Advance stage if insurance info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.COMPLAINT)
+        logger.info("Insurance info stage complete, advanced to COMPLAINT")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -377,6 +387,12 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
         message = "I've saved your information."
     
     logger.info(f"Chief complaint updated: {validated_args.get('chief_complaint', 'N/A')}")
+    
+    # Advance stage if chief complaint is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.ADDRESS)
+        logger.info("Chief complaint stage complete, advanced to ADDRESS")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -519,6 +535,11 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
         # Signal to display doctors
         trigger_action = "display_doctors"
         logger.info("Address complete, triggering doctor display")
+        
+        # Advance stage to SCHEDULING
+        if session.is_stage_complete():
+            session.advance_stage(ConversationStage.SCHEDULING)
+            logger.info("Address stage complete, advanced to SCHEDULING")
     
     return FunctionResult(
         message=message,
@@ -683,6 +704,12 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
         message = "I've saved your appointment information."
     
     logger.info(f"Appointment scheduled for patient: {confirmation_parts}")
+    
+    # Advance stage if appointment info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.CONFIRMATION)
+        logger.info("Appointment stage complete, advanced to CONFIRMATION")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
