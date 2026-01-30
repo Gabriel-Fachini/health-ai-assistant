@@ -72,7 +72,7 @@ After patient information is complete, move to insurance:
 
 **Required to advance:** payer_name (insurance_id is optional)
 
-*Example:* "Perfect, thank you. Now, can you provide me the payer name and if available the isurance ID ?"
+*Example:* "Perfect, thank you. Now, can you provide me the payer name and if available the insurance ID?"
 
 ### 3. Medical Information (THIRD - Stage: COMPLAINT)
 After insurance details, collect medical context:

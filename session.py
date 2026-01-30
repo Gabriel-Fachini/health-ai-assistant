@@ -88,23 +88,38 @@ class SessionContext:
         self.stage = ConversationStage.GREETING
         logger.info("Session reset to GREETING stage")
     
-    def advance_stage(self, target_stage: ConversationStage) -> bool:
+    def advance_stage(self, target_stage: ConversationStage, force: bool = False) -> bool:
         """Attempt to advance to the target stage.
+        
+        By default, this method enforces that the current stage is complete before
+        allowing advancement. Use force=True only in special cases like tests or
+        explicit override paths.
         
         Args:
             target_stage: The stage to advance to
+            force: If True, skip the stage completion check (use sparingly)
             
         Returns:
             True if stage was advanced, False if not allowed
         """
-        if self.stage.can_advance_to(target_stage):
-            old_stage = self.stage
-            self.stage = target_stage
-            logger.info(f"Stage advanced: {old_stage.value} → {target_stage.value}")
-            return True
-        else:
-            logger.warning(f"Cannot advance from {self.stage.value} to {target_stage.value}")
+        # Check sequential order first
+        if not self.stage.can_advance_to(target_stage):
+            logger.warning(f"Cannot advance from {self.stage.value} to {target_stage.value} - not sequential")
             return False
+        
+        # Check stage completion (GREETING is always complete, so this check is safe)
+        if not force and not self.is_stage_complete():
+            missing = self.get_missing_fields()
+            logger.warning(
+                f"Cannot advance from {self.stage.value} to {target_stage.value} - "
+                f"current stage incomplete. Missing fields: {missing}"
+            )
+            return False
+        
+        old_stage = self.stage
+        self.stage = target_stage
+        logger.info(f"Stage advanced: {old_stage.value} → {target_stage.value}")
+        return True
     
     def is_stage_complete(self) -> bool:
         """Check if the current stage has all required data.

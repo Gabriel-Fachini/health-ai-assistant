@@ -194,6 +194,19 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
     Returns:
         FunctionResult with confirmation message
     """
+    # Guard: Ensure we're at the PATIENT_INFO stage
+    if session.stage != ConversationStage.PATIENT_INFO:
+        logger.warning(
+            f"Attempted to collect patient info at stage {session.stage.value}, "
+            f"expected PATIENT_INFO stage"
+        )
+        return FunctionResult(
+            message="Cannot collect patient information at this time. "
+                    "Please follow the conversation flow.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, PatientInfoArgs)
     if error:
@@ -278,6 +291,19 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
     Returns:
         FunctionResult with confirmation message
     """
+    # Guard: Ensure we're at the INSURANCE stage
+    if session.stage != ConversationStage.INSURANCE:
+        logger.warning(
+            f"Attempted to collect insurance info at stage {session.stage.value}, "
+            f"expected INSURANCE stage"
+        )
+        return FunctionResult(
+            message="Cannot collect insurance information at this time. "
+                    "Please complete patient information first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, InsuranceInfoArgs)
     if error:
@@ -352,6 +378,19 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
     Returns:
         FunctionResult with empathetic confirmation message
     """
+    # Guard: Ensure we're at the COMPLAINT stage
+    if session.stage != ConversationStage.COMPLAINT:
+        logger.warning(
+            f"Attempted to collect chief complaint at stage {session.stage.value}, "
+            f"expected COMPLAINT stage"
+        )
+        return FunctionResult(
+            message="Cannot collect chief complaint at this time. "
+                    "Please complete the previous steps first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, ChiefComplaintArgs)
     if error:
@@ -443,6 +482,19 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     Returns:
         FunctionResult with address confirmation and optional trigger to display doctors
     """
+    # Guard: Ensure we're at the ADDRESS stage
+    if session.stage != ConversationStage.ADDRESS:
+        logger.warning(
+            f"Attempted to collect address info at stage {session.stage.value}, "
+            f"expected ADDRESS stage"
+        )
+        return FunctionResult(
+            message="Cannot collect address information at this time. "
+                    "Please complete the previous steps first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AddressInfoArgs)
     if error:
@@ -650,6 +702,20 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
     Returns:
         FunctionResult with appointment confirmation
     """
+    # Guard: Ensure we're at the SCHEDULING stage before accepting appointment info
+    # This prevents skipping required prior steps (patient info, insurance, complaint, address)
+    if session.stage != ConversationStage.SCHEDULING:
+        logger.warning(
+            f"Attempted to collect appointment info at stage {session.stage.value}, "
+            f"expected SCHEDULING stage"
+        )
+        return FunctionResult(
+            message="Cannot schedule appointment yet. Please complete all prior steps first "
+                    "(patient information, insurance, chief complaint, and address).",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AppointmentInfoArgs)
     if error:

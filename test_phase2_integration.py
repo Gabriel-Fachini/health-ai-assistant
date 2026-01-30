@@ -1,7 +1,7 @@
 """Integration test for Phase 2: State Machine and Structured Outputs"""
 
 import logging
-from session import SessionContext, ConversationStage, FunctionResult
+from session import SessionContext, ConversationStage
 from functions.patient_handlers import (
     handle_collect_patient_info,
     handle_collect_insurance_info,

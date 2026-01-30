@@ -249,14 +249,23 @@ def main():
                 )
                 spinner.stop()
             
-            # Stream response with typewriter effect
+            # Display assistant response
+            # Use the response from send_message directly to avoid redundant LLM call
+            # and ensure stage guidance is consistently applied
             print()
-            assistant_text = stream_response(
-                stream_message(session.conversation.get_messages()),
-                style="cyan",
-                panel=True,
-                panel_title="Assistant"
-            )
+            if response_message.content:
+                # Use the content we already got from send_message (with stage guidance applied)
+                assistant_text = response_message.content
+                # Display with panel for consistent UX
+                print_panel(assistant_text, title="Assistant", style="cyan")
+            else:
+                # Fallback: stream with guidance if no content (shouldn't happen normally)
+                assistant_text = stream_response(
+                    stream_message(messages_with_guidance),
+                    style="cyan",
+                    panel=True,
+                    panel_title="Assistant"
+                )
             
             # Add assistant response to history
             session.conversation.add_assistant_message(assistant_text)
