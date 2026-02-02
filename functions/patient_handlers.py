@@ -7,7 +7,7 @@ import re
 from mock_data import MOCK_DOCTORS
 from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
 from ui import show_loading
-from session import SessionContext, FunctionResult
+from session import SessionContext, FunctionResult, ConversationStage
 
 logger = logging.getLogger(__name__)
 
@@ -194,6 +194,19 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
     Returns:
         FunctionResult with confirmation message
     """
+    # Guard: Ensure we're at the PATIENT_INFO stage
+    if session.stage != ConversationStage.PATIENT_INFO:
+        logger.warning(
+            f"Attempted to collect patient info at stage {session.stage.value}, "
+            f"expected PATIENT_INFO stage"
+        )
+        return FunctionResult(
+            message="Cannot collect patient information at this time. "
+                    "Please follow the conversation flow.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, PatientInfoArgs)
     if error:
@@ -232,6 +245,11 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
     collected_fields = list(validated_args.keys())
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Patient info updated: {collected_fields}")
+    
+    # Advance stage if all patient info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.INSURANCE)
+        logger.info("Patient info stage complete, advanced to INSURANCE")
     
     return FunctionResult(message=message, success=True, data=validated_args)
 
@@ -273,6 +291,19 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
     Returns:
         FunctionResult with confirmation message
     """
+    # Guard: Ensure we're at the INSURANCE stage
+    if session.stage != ConversationStage.INSURANCE:
+        logger.warning(
+            f"Attempted to collect insurance info at stage {session.stage.value}, "
+            f"expected INSURANCE stage"
+        )
+        return FunctionResult(
+            message="Cannot collect insurance information at this time. "
+                    "Please complete patient information first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, InsuranceInfoArgs)
     if error:
@@ -305,6 +336,11 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
     collected_fields = list(validated_args.keys())
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Insurance info updated: {collected_fields}")
+    
+    # Advance stage if insurance info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.COMPLAINT)
+        logger.info("Insurance info stage complete, advanced to COMPLAINT")
     
     return FunctionResult(message=message, success=True, data=validated_args)
 
@@ -342,6 +378,19 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
     Returns:
         FunctionResult with empathetic confirmation message
     """
+    # Guard: Ensure we're at the COMPLAINT stage
+    if session.stage != ConversationStage.COMPLAINT:
+        logger.warning(
+            f"Attempted to collect chief complaint at stage {session.stage.value}, "
+            f"expected COMPLAINT stage"
+        )
+        return FunctionResult(
+            message="Cannot collect chief complaint at this time. "
+                    "Please complete the previous steps first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, ChiefComplaintArgs)
     if error:
@@ -377,6 +426,12 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
         message = "I've saved your information."
     
     logger.info(f"Chief complaint updated: {validated_args.get('chief_complaint', 'N/A')}")
+    
+    # Advance stage if chief complaint is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.ADDRESS)
+        logger.info("Chief complaint stage complete, advanced to ADDRESS")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -427,6 +482,19 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
     Returns:
         FunctionResult with address confirmation and optional trigger to display doctors
     """
+    # Guard: Ensure we're at the ADDRESS stage
+    if session.stage != ConversationStage.ADDRESS:
+        logger.warning(
+            f"Attempted to collect address info at stage {session.stage.value}, "
+            f"expected ADDRESS stage"
+        )
+        return FunctionResult(
+            message="Cannot collect address information at this time. "
+                    "Please complete the previous steps first.",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AddressInfoArgs)
     if error:
@@ -519,6 +587,11 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
         # Signal to display doctors
         trigger_action = "display_doctors"
         logger.info("Address complete, triggering doctor display")
+        
+        # Advance stage to SCHEDULING
+        if session.is_stage_complete():
+            session.advance_stage(ConversationStage.SCHEDULING)
+            logger.info("Address stage complete, advanced to SCHEDULING")
     
     return FunctionResult(
         message=message,
@@ -629,6 +702,20 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
     Returns:
         FunctionResult with appointment confirmation
     """
+    # Guard: Ensure we're at the SCHEDULING stage before accepting appointment info
+    # This prevents skipping required prior steps (patient info, insurance, complaint, address)
+    if session.stage != ConversationStage.SCHEDULING:
+        logger.warning(
+            f"Attempted to collect appointment info at stage {session.stage.value}, "
+            f"expected SCHEDULING stage"
+        )
+        return FunctionResult(
+            message="Cannot schedule appointment yet. Please complete all prior steps first "
+                    "(patient information, insurance, chief complaint, and address).",
+            success=False,
+            data=arguments
+        )
+    
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AppointmentInfoArgs)
     if error:
@@ -683,6 +770,12 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
         message = "I've saved your appointment information."
     
     logger.info(f"Appointment scheduled for patient: {confirmation_parts}")
+    
+    # Advance stage if appointment info is complete
+    if session.is_stage_complete():
+        session.advance_stage(ConversationStage.CONFIRMATION)
+        logger.info("Appointment stage complete, advanced to CONFIRMATION")
+    
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
