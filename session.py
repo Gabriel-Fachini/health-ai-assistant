@@ -24,17 +24,25 @@ class ConversationStage(Enum):
     SCHEDULING = "scheduling"
     CONFIRMATION = "confirmation"
     
+    @classmethod
+    def _get_stages_order(cls) -> list['ConversationStage']:
+        """Return the ordered list of conversation stages.
+        
+        This is the single source of truth for stage progression order.
+        """
+        return [
+            cls.GREETING,
+            cls.PATIENT_INFO,
+            cls.INSURANCE,
+            cls.COMPLAINT,
+            cls.ADDRESS,
+            cls.SCHEDULING,
+            cls.CONFIRMATION,
+        ]
+    
     def next_stage(self) -> Optional['ConversationStage']:
         """Return the next stage in the conversation flow."""
-        stages_order = [
-            ConversationStage.GREETING,
-            ConversationStage.PATIENT_INFO,
-            ConversationStage.INSURANCE,
-            ConversationStage.COMPLAINT,
-            ConversationStage.ADDRESS,
-            ConversationStage.SCHEDULING,
-            ConversationStage.CONFIRMATION,
-        ]
+        stages_order = self._get_stages_order()
         current_index = stages_order.index(self)
         if current_index < len(stages_order) - 1:
             return stages_order[current_index + 1]
@@ -42,15 +50,7 @@ class ConversationStage(Enum):
     
     def can_advance_to(self, target: 'ConversationStage') -> bool:
         """Check if we can advance to the target stage."""
-        stages_order = [
-            ConversationStage.GREETING,
-            ConversationStage.PATIENT_INFO,
-            ConversationStage.INSURANCE,
-            ConversationStage.COMPLAINT,
-            ConversationStage.ADDRESS,
-            ConversationStage.SCHEDULING,
-            ConversationStage.CONFIRMATION,
-        ]
+        stages_order = self._get_stages_order()
         current_index = stages_order.index(self)
         target_index = stages_order.index(target)
         return target_index == current_index + 1

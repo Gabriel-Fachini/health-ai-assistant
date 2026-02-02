@@ -143,8 +143,9 @@ def main():
         # Add stage guidance as a system message (temporary, not saved to history)
         messages_with_guidance = session.conversation.get_messages().copy()
         if stage_guidance:
-            # Insert stage guidance as a system-level instruction right before getting response
-            messages_with_guidance.append({
+            # Insert stage guidance right after the initial system prompt (index 1)
+            # to maintain predictable message ordering
+            messages_with_guidance.insert(1, {
                 "role": "system",
                 "content": stage_guidance
             })
@@ -237,7 +238,9 @@ def main():
                 stage_guidance = get_stage_guidance_message(session)
                 messages_with_guidance = session.conversation.get_messages().copy()
                 if stage_guidance:
-                    messages_with_guidance.append({
+                    # Insert stage guidance right after the initial system prompt (index 1)
+                    # to maintain predictable message ordering
+                    messages_with_guidance.insert(1, {
                         "role": "system",
                         "content": stage_guidance
                     })
