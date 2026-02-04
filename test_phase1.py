@@ -2,14 +2,16 @@
 """Test script for Phase 1 implementation."""
 
 import sys
+
 from pydantic import ValidationError
+
 
 def test_pydantic_patient_model():
     """Test that Patient model uses Pydantic validation."""
     print("\n🧪 Testing Pydantic Patient Model...")
-    
+
     from models import Patient
-    
+
     # Test 1: Create empty patient
     try:
         patient = Patient()
@@ -17,21 +19,17 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Failed to create Patient: {e}")
         return False
-    
+
     # Test 2: Valid data update
     try:
-        patient.update(
-            first_name="John",
-            last_name="Doe",
-            date_of_birth="1990-05-15"
-        )
+        patient.update(first_name="John", last_name="Doe", date_of_birth="1990-05-15")
         assert patient.first_name == "John"
         assert patient.last_name == "Doe"
         print("✅ Valid data update works correctly")
     except Exception as e:
         print(f"❌ Valid data update failed: {e}")
         return False
-    
+
     # Test 3: Invalid date of birth
     try:
         patient2 = Patient()
@@ -43,7 +41,7 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Unexpected error: {e}")
         return False
-    
+
     # Test 4: Invalid CEP
     try:
         patient3 = Patient()
@@ -55,7 +53,7 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Unexpected error: {e}")
         return False
-    
+
     # Test 5: Valid CEPs (Brazilian format)
     try:
         patient4 = Patient()
@@ -68,7 +66,7 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Valid CEPs rejected: {e}")
         return False
-    
+
     # Test 6: Portuguese names with accents
     try:
         patient6 = Patient()
@@ -83,7 +81,7 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Portuguese names rejected: {e}")
         return False
-    
+
     # Test 7: Brazilian state (UF) validation
     try:
         patient9 = Patient()
@@ -96,7 +94,7 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Valid state rejected: {e}")
         return False
-    
+
     # Test 8: Invalid Brazilian state
     try:
         patient11 = Patient()
@@ -108,23 +106,21 @@ def test_pydantic_patient_model():
     except Exception as e:
         print(f"❌ Unexpected error: {e}")
         return False
-    
+
     return True
 
 
 def test_function_validation_models():
     """Test that function handlers use Pydantic validation."""
     print("\n🧪 Testing Function Validation Models...")
-    
+
     from functions.patient_handlers import (
-        PatientInfoArgs,
-        InsuranceInfoArgs,
-        ChiefComplaintArgs,
         AddressInfoArgs,
-        AppointmentInfoArgs,
-        validate_function_args
+        InsuranceInfoArgs,
+        PatientInfoArgs,
+        validate_function_args,
     )
-    
+
     # Test 1: Valid patient info
     try:
         args = {"first_name": "Jane", "last_name": "Smith", "date_of_birth": "1995-03-20"}
@@ -134,7 +130,7 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ PatientInfoArgs validation failed: {e}")
         return False
-    
+
     # Test 2: Invalid patient info (short name)
     try:
         args = {"first_name": "J", "last_name": "S"}  # Too short
@@ -144,7 +140,7 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ PatientInfoArgs validation unexpected error: {e}")
         return False
-    
+
     # Test 3: Valid insurance info
     try:
         args = {"payer_name": "Blue Cross", "insurance_id": "BC123456"}
@@ -154,10 +150,15 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ InsuranceInfoArgs validation failed: {e}")
         return False
-    
+
     # Test 4: Valid address with CEP (Brazilian format)
     try:
-        args = {"street": "Avenida Paulista, 1578", "city": "São Paulo", "state": "SP", "cep": "01310-100"}
+        args = {
+            "street": "Avenida Paulista, 1578",
+            "city": "São Paulo",
+            "state": "SP",
+            "cep": "01310-100",
+        }
         validated, error = validate_function_args(args, AddressInfoArgs)
         assert error is None
         assert validated["cep"] == "01310-100"
@@ -165,7 +166,7 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ AddressInfoArgs validation failed: {e}")
         return False
-    
+
     # Test 5: CEP auto-formatting
     try:
         args = {"cep": "01310100"}  # Without dash
@@ -176,7 +177,7 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ CEP auto-formatting failed: {e}")
         return False
-    
+
     # Test 6: Portuguese names with accents
     try:
         args = {"first_name": "José", "last_name": "Gonçalves", "date_of_birth": "1990-05-15"}
@@ -187,28 +188,29 @@ def test_function_validation_models():
     except Exception as e:
         print(f"❌ PatientInfoArgs rejected Portuguese names: {e}")
         return False
-    
+
     return True
 
 
 def test_litellm_integration():
     """Test that LiteLLM is properly integrated."""
     print("\n🧪 Testing LiteLLM Integration...")
-    
+
     try:
-        from llm_client import send_message, stream_message, get_model, get_fallback_models
+        from llm_client import get_model, send_message
+
         print("✅ LiteLLM imports successful")
     except Exception as e:
         print(f"❌ LiteLLM imports failed: {e}")
         return False
-    
+
     # Test that functions have retry decorators
     try:
-        assert hasattr(send_message, '__wrapped__')  # Has retry decorator
+        assert hasattr(send_message, "__wrapped__")  # Has retry decorator
         print("✅ send_message has retry decorator")
     except (AssertionError, AttributeError):
         print("⚠️  send_message may not have retry decorator (not critical)")
-    
+
     # Test model configuration
     try:
         model = get_model()
@@ -217,75 +219,76 @@ def test_litellm_integration():
     except Exception as e:
         print(f"❌ Model configuration failed: {e}")
         return False
-    
+
     return True
 
 
 def test_tenacity_retry():
     """Test that Tenacity retry is properly configured."""
     print("\n🧪 Testing Tenacity Retry Configuration...")
-    
+
     try:
-        from llm_client import RETRY_EXCEPTIONS
         from litellm.exceptions import RateLimitError, Timeout
-        
+
+        from llm_client import RETRY_EXCEPTIONS
+
         # Check that expected exceptions are in RETRY_EXCEPTIONS
         assert RateLimitError in RETRY_EXCEPTIONS
         assert Timeout in RETRY_EXCEPTIONS
         print("✅ Retry exceptions properly configured")
-        
+
     except Exception as e:
         print(f"❌ Retry configuration check failed: {e}")
         return False
-    
+
     return True
 
 
 def test_config_updates():
     """Test that config has new LLM settings."""
     print("\n🧪 Testing Config Updates...")
-    
+
     try:
         from config import Config
-        
+
         # Check for new configuration attributes
-        assert hasattr(Config, 'LLM_MODEL')
-        assert hasattr(Config, 'LLM_FALLBACK_MODELS')
+        assert hasattr(Config, "LLM_MODEL")
+        assert hasattr(Config, "LLM_FALLBACK_MODELS")
         print("✅ Config has new LLM settings")
-        
+
     except Exception as e:
         print(f"❌ Config update check failed: {e}")
         return False
-    
+
     return True
 
 
 def test_backward_compatibility():
     """Test that existing functionality still works."""
     print("\n🧪 Testing Backward Compatibility...")
-    
+
     try:
         from session import SessionContext
         from system_prompt import system_prompt
-        
+
         # Create a session (this was the old way)
         session = SessionContext(system_prompt=system_prompt)
-        
+
         # Check that patient is still created correctly
         assert session.patient is not None
-        assert hasattr(session.patient, 'first_name')
-        assert hasattr(session.patient, 'update')
-        
+        assert hasattr(session.patient, "first_name")
+        assert hasattr(session.patient, "update")
+
         # Test updating patient (should work like before)
         session.patient.update(first_name="Test", last_name="User")
         assert session.patient.first_name == "Test"
-        
+
         print("✅ Backward compatibility maintained")
-        
+
     except Exception as e:
         print(f"❌ Backward compatibility check failed: {e}")
         return False
-    
+
     return True
 
 
@@ -294,7 +297,7 @@ def main():
     print("=" * 60)
     print("🚀 Phase 1 Implementation Tests")
     print("=" * 60)
-    
+
     tests = [
         ("Pydantic Patient Model", test_pydantic_patient_model),
         ("Function Validation Models", test_function_validation_models),
@@ -303,7 +306,7 @@ def main():
         ("Config Updates", test_config_updates),
         ("Backward Compatibility", test_backward_compatibility),
     ]
-    
+
     results = []
     for test_name, test_func in tests:
         try:
@@ -312,22 +315,22 @@ def main():
         except Exception as e:
             print(f"\n❌ Test '{test_name}' crashed: {e}")
             results.append((test_name, False))
-    
+
     print("\n" + "=" * 60)
     print("📊 Test Results Summary")
     print("=" * 60)
-    
+
     passed = sum(1 for _, result in results if result)
     total = len(results)
-    
+
     for test_name, result in results:
         status = "✅ PASS" if result else "❌ FAIL"
         print(f"{status} - {test_name}")
-    
+
     print("=" * 60)
     print(f"Total: {passed}/{total} tests passed")
     print("=" * 60)
-    
+
     if passed == total:
         print("\n🎉 All Phase 1 tests passed!")
         return 0

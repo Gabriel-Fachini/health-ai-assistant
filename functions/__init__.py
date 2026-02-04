@@ -1,21 +1,20 @@
 """Function definitions and handlers for OpenAI function calling."""
 
 from .patient_handlers import (
-    PATIENT_INFO_TOOL,
-    handle_collect_patient_info,
-    INSURANCE_INFO_TOOL,
-    handle_collect_insurance_info,
-    CHIEF_COMPLAINT_TOOL,
-    handle_collect_chief_complaint,
     ADDRESS_INFO_TOOL,
-    handle_collect_address_info,
     APPOINTMENT_INFO_TOOL,
-    handle_collect_appointment_info,
+    CHIEF_COMPLAINT_TOOL,
     DISPLAY_DOCTORS_TOOL,
-    handle_display_available_doctors,
+    INSURANCE_INFO_TOOL,
+    PATIENT_INFO_TOOL,
     get_available_doctors,
+    handle_collect_address_info,
+    handle_collect_appointment_info,
+    handle_collect_chief_complaint,
+    handle_collect_insurance_info,
+    handle_collect_patient_info,
+    handle_display_available_doctors,
 )
-
 
 # All available tools for OpenAI
 ALL_TOOLS = [
