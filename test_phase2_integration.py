@@ -126,7 +126,7 @@ def test_conversation_flow_with_state_machine():
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be confirmation)")
     assert session.stage == ConversationStage.CONFIRMATION
-    assert session.appointment_selected == True
+    assert session.appointment_selected
     print("✓ Stage advanced to CONFIRMATION")
     print("✓ Appointment marked as selected")
 

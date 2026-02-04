@@ -77,7 +77,7 @@ class SessionContext:
         Args:
             system_prompt: System prompt for the AI assistant
         """
-        self.patient = Patient()
+        self.patient = Patient()  # type: ignore[call-arg]
         self.appointment_selected = False
         self.conversation = ConversationHistory(system_prompt=system_prompt)
         self.stage = ConversationStage.GREETING
@@ -85,7 +85,7 @@ class SessionContext:
 
     def reset(self) -> None:
         """Reset session to initial state."""
-        self.patient = Patient()
+        self.patient = Patient()  # type: ignore[call-arg]
         self.appointment_selected = False
         self.conversation = ConversationHistory(
             system_prompt=self.conversation.messages[0]["content"]

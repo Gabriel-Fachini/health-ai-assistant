@@ -79,7 +79,7 @@ class Patient(BaseModel):
             return value
         except ValueError as e:
             if "does not match format" in str(e):
-                raise ValueError("Date of birth must be in YYYY-MM-DD format")
+                raise ValueError("Date of birth must be in YYYY-MM-DD format") from e
             raise
 
     @field_validator("cep")

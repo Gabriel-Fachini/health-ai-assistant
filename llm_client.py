@@ -122,7 +122,7 @@ def send_message(
     try:
         response = completion(**kwargs)
         # LiteLLM returns ModelResponse with standard OpenAI-compatible structure
-        return response.choices[0].message  # type: ignore[union-attr]
+        return response.choices[0].message
     except Exception as e:
         logger.error(f"LLM request failed: {str(e)}")
         raise
@@ -183,8 +183,8 @@ def stream_message(
         # LiteLLM streaming returns chunks with .choices[0].delta.content
         for chunk in response:
             # Access delta content directly as per LiteLLM docs
-            if chunk.choices[0].delta.content:  # type: ignore[union-attr]
-                yield chunk.choices[0].delta.content  # type: ignore[union-attr]
+            if chunk.choices[0].delta.content:
+                yield chunk.choices[0].delta.content
     except Exception as e:
         logger.error(f"LLM streaming failed: {str(e)}")
         raise

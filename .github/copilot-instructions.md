@@ -86,7 +86,7 @@ poetry run pytest --cov=. --cov-report=html
 poetry run pytest tests/test_handlers.py
 
 # Run specific test class or function
-poetry run pytest tests/test_handlers.py::TestCollectPatientInfo::test_collect_valid_patient_info
+poetry run pytest tests/test_handlers.py::TestHandleCollectPatientInfo::test_collect_patient_info_success
 ```
 
 ### Quality Assurance

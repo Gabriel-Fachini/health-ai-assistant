@@ -17,9 +17,9 @@ tests/
 ├── __init__.py              # Marca o diretório como pacote Python
 ├── conftest.py              # Fixtures compartilhadas e configuração de mocks
 ├── test_handlers.py         # 41 testes para funções em patient_handlers.py
+├── test_llm_client.py       # Testes para o cliente LLM
 ├── test_models.py           # 22 testes para validação do modelo Patient
-├── test_session.py          # 18 testes para SessionContext e estado
-└── test_validation_utils.py # 6 testes para utilitários de validação
+└── test_session.py          # 18 testes para SessionContext e estado
 ```
 
 **Total: 87 testes automatizados** ✅

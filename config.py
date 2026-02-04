@@ -33,7 +33,7 @@ class Config:
         """Validate that all required environment variables are set.
 
         Raises:
-            EnvironmentError: If required API keys are missing
+            OSError: If required API keys are missing
         """
         missing_keys = []
 
