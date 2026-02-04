@@ -40,11 +40,13 @@ def test_address(street: str, city: str, state: str, zip_code: str, description:
 
 def main():
     """Run address validation tests."""
-    console.print(Panel.fit(
-        "[bold green]Google Maps Address Validation Test[/bold green]\n"
-        "Testing various address scenarios",
-        border_style="green"
-    ))
+    console.print(
+        Panel.fit(
+            "[bold green]Google Maps Address Validation Test[/bold green]\n"
+            "Testing various address scenarios",
+            border_style="green",
+        )
+    )
 
     # Test 1: Valid real address
     test_address(
@@ -52,7 +54,7 @@ def main():
         city="Mountain View",
         state="CA",
         zip_code="94043",
-        description="Valid Google HQ address"
+        description="Valid Google HQ address",
     )
 
     # Test 2: Valid address with abbreviation
@@ -61,7 +63,7 @@ def main():
         city="San Francisco",
         state="CA",
         zip_code="94102",
-        description="Address with street abbreviation"
+        description="Address with street abbreviation",
     )
 
     # Test 3: Valid address - White House
@@ -70,7 +72,7 @@ def main():
         city="Washington",
         state="DC",
         zip_code="20500",
-        description="White House address"
+        description="White House address",
     )
 
     # Test 4: Potentially invalid address
@@ -79,7 +81,7 @@ def main():
         city="Nowhere",
         state="XX",
         zip_code="00000",
-        description="Likely invalid address"
+        description="Likely invalid address",
     )
 
     # Test 5: Partial/incomplete address
@@ -88,13 +90,13 @@ def main():
         city="Springfield",
         state="IL",
         zip_code="62701",
-        description="Generic street name in Springfield, IL"
+        description="Generic street name in Springfield, IL",
     )
 
     # Test 6: Custom address input
-    console.print("\n" + "="*60)
+    console.print("\n" + "=" * 60)
     console.print("[bold yellow]Custom Address Test[/bold yellow]")
-    console.print("="*60 + "\n")
+    console.print("=" * 60 + "\n")
 
     try:
         street = console.input("[cyan]Enter street address: [/cyan]")

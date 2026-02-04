@@ -9,6 +9,7 @@ from system_prompt import system_prompt
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 def test_state_machine():
     """Test state machine stage transitions."""
 
@@ -105,14 +106,17 @@ def test_state_machine():
     print("All tests passed! ✓")
     print("=" * 60)
 
+
 if __name__ == "__main__":
     try:
         test_state_machine()
     except AssertionError as e:
         print(f"\n❌ Test failed: {e}")
         import traceback
+
         traceback.print_exc()
     except Exception as e:
         print(f"\n❌ Unexpected error: {e}")
         import traceback
+
         traceback.print_exc()

@@ -16,13 +16,15 @@ class Patient(BaseModel):
 
     model_config = ConfigDict(
         validate_assignment=True,  # Validate on field updates
-        extra='forbid'  # Forbid extra fields not defined in the model
+        extra="forbid",  # Forbid extra fields not defined in the model
     )
 
     # Personal Information (Part 1)
     first_name: str | None = Field(None, description="Patient's first name")
     last_name: str | None = Field(None, description="Patient's last name")
-    date_of_birth: str | None = Field(None, description="Patient's date of birth in YYYY-MM-DD format")
+    date_of_birth: str | None = Field(
+        None, description="Patient's date of birth in YYYY-MM-DD format"
+    )
 
     # Insurance Information (Part 2)
     payer_name: str | None = Field(None, description="Insurance payer name")
@@ -101,9 +103,33 @@ class Patient(BaseModel):
 
         # Valid Brazilian state codes
         valid_states = [
-            "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
-            "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
-            "RS", "RO", "RR", "SC", "SP", "SE", "TO"
+            "AC",
+            "AL",
+            "AP",
+            "AM",
+            "BA",
+            "CE",
+            "DF",
+            "ES",
+            "GO",
+            "MA",
+            "MT",
+            "MS",
+            "MG",
+            "PA",
+            "PB",
+            "PR",
+            "PE",
+            "PI",
+            "RJ",
+            "RN",
+            "RS",
+            "RO",
+            "RR",
+            "SC",
+            "SP",
+            "SE",
+            "TO",
         ]
 
         if value not in valid_states:
@@ -125,10 +151,10 @@ class Patient(BaseModel):
 
     def update(self, **kwargs) -> None:
         """Update patient information with provided fields.
-        
+
         Args:
             **kwargs: Fields to update (e.g., first_name="John", last_name="Doe")
-        
+
         Raises:
             ValidationError: If validation fails for any field or unknown fields are provided
         """
@@ -139,7 +165,7 @@ class Patient(BaseModel):
 
     def get_full_name(self) -> str | None:
         """Get patient's full name.
-        
+
         Returns:
             Full name as a string, or None if no name components are set
         """
@@ -149,7 +175,7 @@ class Patient(BaseModel):
 
     def get_address(self) -> str | None:
         """Get patient's full address.
-        
+
         Returns:
             Full address as a string, or None if no address components are set
         """
@@ -175,7 +201,7 @@ class Patient(BaseModel):
 
     def to_dict(self) -> dict:
         """Convert patient data to dictionary.
-        
+
         Returns:
             Dictionary with all patient fields (including None values)
         """
@@ -183,7 +209,7 @@ class Patient(BaseModel):
 
     def get_filled_fields(self) -> dict:
         """Get only the fields that have been filled in.
-        
+
         Returns:
             Dictionary with only non-None patient fields
         """

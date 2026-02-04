@@ -23,20 +23,15 @@ def get_client() -> googlemaps.Client:
     return _client
 
 
-def validate_address(
-    street: str,
-    city: str,
-    state: str,
-    zip_code: str
-) -> dict[str, Any]:
+def validate_address(street: str, city: str, state: str, zip_code: str) -> dict[str, Any]:
     """Validate address using Google Maps Geocoding API.
-    
+
     Args:
         street: Street address
         city: City name
         state: State (2-letter code for US)
         zip_code: Zip/postal code
-        
+
     Returns:
         Dictionary with validation results:
         {
@@ -61,7 +56,7 @@ def validate_address(
                 "valid": False,
                 "formatted_address": None,
                 "error": "Address not found. Please verify the address details.",
-                "components": None
+                "components": None,
             }
 
         # Get the first (best) result
@@ -100,7 +95,7 @@ def validate_address(
             "valid": True,
             "formatted_address": formatted_address,
             "error": None,
-            "components": components
+            "components": components,
         }
 
     except googlemaps.exceptions.ApiError:
@@ -109,7 +104,7 @@ def validate_address(
             "valid": True,  # Fallback: accept address on API failure
             "formatted_address": full_address,
             "error": "Unable to validate address at this time. Proceeding with entered address.",
-            "components": None
+            "components": None,
         }
     except googlemaps.exceptions.Timeout:
         # Request timeout
@@ -117,7 +112,7 @@ def validate_address(
             "valid": True,  # Fallback: accept address on timeout
             "formatted_address": full_address,
             "error": "Address validation timed out. Proceeding with entered address.",
-            "components": None
+            "components": None,
         }
     except Exception:
         # Any other error
@@ -125,16 +120,16 @@ def validate_address(
             "valid": True,  # Fallback: accept address on unexpected error
             "formatted_address": full_address,
             "error": "Address validation unavailable. Proceeding with entered address.",
-            "components": None
+            "components": None,
         }
 
 
 def format_validation_message(validation_result: dict[str, Any]) -> str:
     """Format validation result into a human-readable message.
-    
+
     Args:
         validation_result: Result from validate_address()
-        
+
     Returns:
         Formatted message string
     """

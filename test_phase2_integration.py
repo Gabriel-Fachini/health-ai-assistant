@@ -16,6 +16,7 @@ from system_prompt import system_prompt
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
 def test_conversation_flow_with_state_machine():
     """Test that handlers properly advance stages in a realistic conversation flow."""
 
@@ -49,10 +50,9 @@ def test_conversation_flow_with_state_machine():
     print("Step 2: Complete patient info (last name and DOB)")
     print("-" * 70)
 
-    result = handle_collect_patient_info({
-        "last_name": "Silva",
-        "date_of_birth": "1985-05-15"
-    }, session)
+    result = handle_collect_patient_info(
+        {"last_name": "Silva", "date_of_birth": "1985-05-15"}, session
+    )
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be insurance)")
     assert session.stage == ConversationStage.INSURANCE
@@ -65,10 +65,9 @@ def test_conversation_flow_with_state_machine():
     print("Step 3: Collect insurance info")
     print("-" * 70)
 
-    result = handle_collect_insurance_info({
-        "payer_name": "Unimed",
-        "insurance_id": "12345-67890"
-    }, session)
+    result = handle_collect_insurance_info(
+        {"payer_name": "Unimed", "insurance_id": "12345-67890"}, session
+    )
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be complaint)")
     assert session.stage == ConversationStage.COMPLAINT
@@ -79,9 +78,9 @@ def test_conversation_flow_with_state_machine():
     print("Step 4: Collect chief complaint")
     print("-" * 70)
 
-    result = handle_collect_chief_complaint({
-        "chief_complaint": "Routine checkup and blood pressure monitoring"
-    }, session)
+    result = handle_collect_chief_complaint(
+        {"chief_complaint": "Routine checkup and blood pressure monitoring"}, session
+    )
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be address)")
     assert session.stage == ConversationStage.ADDRESS
@@ -93,10 +92,9 @@ def test_conversation_flow_with_state_machine():
     print("-" * 70)
 
     # First, collect street and city
-    result = handle_collect_address_info({
-        "street": "Avenida Paulista, 1578",
-        "city": "São Paulo"
-    }, session)
+    result = handle_collect_address_info(
+        {"street": "Avenida Paulista, 1578", "city": "São Paulo"}, session
+    )
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should still be address)")
     assert session.stage == ConversationStage.ADDRESS
@@ -104,10 +102,7 @@ def test_conversation_flow_with_state_machine():
     print("✓ Stage did NOT advance (missing state and CEP)")
 
     # Now complete with state and CEP
-    result = handle_collect_address_info({
-        "state": "SP",
-        "cep": "01310-200"
-    }, session)
+    result = handle_collect_address_info({"state": "SP", "cep": "01310-200"}, session)
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be scheduling)")
     assert session.stage == ConversationStage.SCHEDULING
@@ -120,11 +115,14 @@ def test_conversation_flow_with_state_machine():
     print("Step 6: Collect appointment info")
     print("-" * 70)
 
-    result = handle_collect_appointment_info({
-        "provider_id": "DR001",
-        "appointment_datetime": "2025-02-15 10:00",
-        "appointment_type": "New Patient Visit"
-    }, session)
+    result = handle_collect_appointment_info(
+        {
+            "provider_id": "DR001",
+            "appointment_datetime": "2025-02-15 10:00",
+            "appointment_type": "New Patient Visit",
+        },
+        session,
+    )
     print(f"Result: {result.message}")
     print(f"Stage: {session.stage.value} (should be confirmation)")
     assert session.stage == ConversationStage.CONFIRMATION
@@ -165,14 +163,17 @@ def test_conversation_flow_with_state_machine():
     print("All Phase 2 tests passed! ✓")
     print("=" * 70)
 
+
 if __name__ == "__main__":
     try:
         test_conversation_flow_with_state_machine()
     except AssertionError as e:
         print(f"\n❌ Test failed: {e}")
         import traceback
+
         traceback.print_exc()
     except Exception as e:
         print(f"\n❌ Unexpected error: {e}")
         import traceback
+
         traceback.print_exc()

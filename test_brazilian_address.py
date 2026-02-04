@@ -11,10 +11,11 @@ console = Console()
 
 def test_brazilian_address():
     """Test validating a Brazilian address."""
-    console.print(Panel.fit(
-        "[bold green]Brazilian Address Validation Test[/bold green]",
-        border_style="green"
-    ))
+    console.print(
+        Panel.fit(
+            "[bold green]Brazilian Address Validation Test[/bold green]", border_style="green"
+        )
+    )
 
     # Test with a real Brazilian address
     street = "Rua Augusta"
@@ -66,7 +67,7 @@ def test_brazilian_address():
         if "street_number" in components and "route" in components:
             validated_street = f"{components['street_number']} {components['route']}"
         elif "route" in components:
-            validated_street = components['route']
+            validated_street = components["route"]
 
         storage_table.add_row("street", validated_street)
         storage_table.add_row("city", components.get("city") or city)

@@ -31,7 +31,7 @@ class Config:
     @classmethod
     def validate(cls) -> None:
         """Validate that all required environment variables are set.
-        
+
         Raises:
             EnvironmentError: If required API keys are missing
         """
@@ -52,16 +52,16 @@ class Config:
 
 def setup_logging(level: int = logging.WARNING) -> None:
     """Configure logging for the application.
-    
+
     Logs are written to a file only, not displayed during conversation.
-    
+
     Args:
         level: Logging level (default: WARNING - only errors shown via logger)
     """
     # Configure logging to file only, not to console
     logging.basicConfig(
         level=logging.INFO,  # Always capture INFO level in file
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        filename='health_ai.log',
-        filemode='a'
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        filename="health_ai.log",
+        filemode="a",
     )

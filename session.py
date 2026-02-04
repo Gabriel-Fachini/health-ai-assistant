@@ -13,10 +13,11 @@ logger = logging.getLogger(__name__)
 
 class ConversationStage(Enum):
     """Enum representing the stages of the appointment scheduling conversation.
-    
+
     Enforces a strict linear progression through the conversation flow:
     GREETING → PATIENT_INFO → INSURANCE → COMPLAINT → ADDRESS → SCHEDULING → CONFIRMATION
     """
+
     GREETING = "greeting"
     PATIENT_INFO = "patient_info"
     INSURANCE = "insurance"
@@ -26,9 +27,9 @@ class ConversationStage(Enum):
     CONFIRMATION = "confirmation"
 
     @classmethod
-    def _get_stages_order(cls) -> list['ConversationStage']:
+    def _get_stages_order(cls) -> list["ConversationStage"]:
         """Return the ordered list of conversation stages.
-        
+
         This is the single source of truth for stage progression order.
         """
         return [
@@ -41,7 +42,7 @@ class ConversationStage(Enum):
             cls.CONFIRMATION,
         ]
 
-    def next_stage(self) -> Optional['ConversationStage']:
+    def next_stage(self) -> Optional["ConversationStage"]:
         """Return the next stage in the conversation flow."""
         stages_order = self._get_stages_order()
         current_index = stages_order.index(self)
@@ -49,7 +50,7 @@ class ConversationStage(Enum):
             return stages_order[current_index + 1]
         return None
 
-    def can_advance_to(self, target: 'ConversationStage') -> bool:
+    def can_advance_to(self, target: "ConversationStage") -> bool:
         """Check if we can advance to the target stage."""
         stages_order = self._get_stages_order()
         current_index = stages_order.index(self)
@@ -60,6 +61,7 @@ class ConversationStage(Enum):
 @dataclass
 class FunctionResult:
     """Result from executing a handler function."""
+
     message: str
     trigger_action: str | None = None
     success: bool = True
@@ -71,7 +73,7 @@ class SessionContext:
 
     def __init__(self, system_prompt: str):
         """Initialize session context.
-        
+
         Args:
             system_prompt: System prompt for the AI assistant
         """
@@ -85,27 +87,31 @@ class SessionContext:
         """Reset session to initial state."""
         self.patient = Patient()
         self.appointment_selected = False
-        self.conversation = ConversationHistory(system_prompt=self.conversation.messages[0]["content"])
+        self.conversation = ConversationHistory(
+            system_prompt=self.conversation.messages[0]["content"]
+        )
         self.stage = ConversationStage.GREETING
         logger.info("Session reset to GREETING stage")
 
     def advance_stage(self, target_stage: ConversationStage, force: bool = False) -> bool:
         """Attempt to advance to the target stage.
-        
+
         By default, this method enforces that the current stage is complete before
         allowing advancement. Use force=True only in special cases like tests or
         explicit override paths.
-        
+
         Args:
             target_stage: The stage to advance to
             force: If True, skip the stage completion check (use sparingly)
-            
+
         Returns:
             True if stage was advanced, False if not allowed
         """
         # Check sequential order first
         if not self.stage.can_advance_to(target_stage):
-            logger.warning(f"Cannot advance from {self.stage.value} to {target_stage.value} - not sequential")
+            logger.warning(
+                f"Cannot advance from {self.stage.value} to {target_stage.value} - not sequential"
+            )
             return False
 
         # Check stage completion (GREETING is always complete, so this check is safe)
@@ -124,7 +130,7 @@ class SessionContext:
 
     def is_stage_complete(self) -> bool:
         """Check if the current stage has all required data.
-        
+
         Returns:
             True if current stage is complete, False otherwise
         """
@@ -134,9 +140,7 @@ class SessionContext:
         elif self.stage == ConversationStage.PATIENT_INFO:
             # Require first name, last name, and date of birth
             return bool(
-                self.patient.first_name and
-                self.patient.last_name and
-                self.patient.date_of_birth
+                self.patient.first_name and self.patient.last_name and self.patient.date_of_birth
             )
 
         elif self.stage == ConversationStage.INSURANCE:
@@ -150,18 +154,15 @@ class SessionContext:
         elif self.stage == ConversationStage.ADDRESS:
             # Require all address fields
             return bool(
-                self.patient.street and
-                self.patient.city and
-                self.patient.state and
-                self.patient.cep
+                self.patient.street
+                and self.patient.city
+                and self.patient.state
+                and self.patient.cep
             )
 
         elif self.stage == ConversationStage.SCHEDULING:
             # Require appointment details
-            return bool(
-                self.patient.provider_id and
-                self.patient.appointment_datetime
-            )
+            return bool(self.patient.provider_id and self.patient.appointment_datetime)
 
         elif self.stage == ConversationStage.CONFIRMATION:
             # Confirmation is complete once we reach it
@@ -171,7 +172,7 @@ class SessionContext:
 
     def get_missing_fields(self) -> list[str]:
         """Get list of missing required fields for the current stage.
-        
+
         Returns:
             List of field names that are missing
         """

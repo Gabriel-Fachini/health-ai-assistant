@@ -9,13 +9,15 @@ print_doctors_table(MOCK_DOCTORS)
 # Test the interactive selection
 try:
     selection = interactive_doctor_selection(MOCK_DOCTORS)
-    print("\n" + "="*50)
+    print("\n" + "=" * 50)
     print("SELECTION RESULT:")
-    print("="*50)
+    print("=" * 50)
     print(f"Provider ID: {selection['provider_id']}")
     print(f"Doctor: {selection['doctor_name']}")
     print(f"Date/Time: {selection['appointment_datetime']}")
-    print(f"Display: {selection['weekday']}, {selection['appointment_datetime'].split()[0]} at {selection['display_time']}")
-    print("="*50)
+    print(
+        f"Display: {selection['weekday']}, {selection['appointment_datetime'].split()[0]} at {selection['display_time']}"
+    )
+    print("=" * 50)
 except KeyboardInterrupt:
     print("\n\nSelection cancelled by user.")

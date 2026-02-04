@@ -4,7 +4,7 @@ LiteLLM automatically detects and uses the appropriate API key based on the
 model provider prefix (e.g., "anthropic/", "openai/", "gemini/").
 It reads provider-specific API keys from environment variables:
 - OPENAI_API_KEY for OpenAI models
-- ANTHROPIC_API_KEY for Anthropic models  
+- ANTHROPIC_API_KEY for Anthropic models
 - GOOGLE_API_KEY for Google/Gemini models
 - And more: https://docs.litellm.ai/docs/set_keys
 """
@@ -46,7 +46,7 @@ RETRY_EXCEPTIONS = (
 
 def get_model() -> str:
     """Get the model to use from environment or default.
-    
+
     Returns:
         Model string in format 'provider/model' or just 'model' for OpenAI
     """
@@ -59,7 +59,7 @@ def get_model() -> str:
 
 def get_fallback_models() -> list[str] | None:
     """Get fallback models if configured.
-    
+
     Returns:
         List of fallback model strings, or None if not configured
     """
@@ -84,17 +84,17 @@ def send_message(
     tools: list | None = None,
 ) -> Any:
     """Send messages to LLM and return full response message.
-    
+
     Automatically retries on rate limits, timeouts, and server errors
     with exponential backoff (max 3 attempts).
-    
+
     Args:
         messages: List of chat messages
         model: Model to use (defaults to configured model)
         temperature: Temperature setting
         max_tokens: Max tokens for response
         tools: Tools/functions available to the model
-        
+
     Returns:
         Response message object
     """
@@ -139,16 +139,16 @@ def stream_message(
     retried once they start yielding values, so transient errors (e.g.,
     timeouts, rate limits, or connection issues) will immediately raise an
     exception and terminate the stream.
-    
+
     In contrast, the non-streaming message helpers in this module are wrapped
     with retry logic for improved resilience. As a result, streaming calls are
     inherently less resilient to transient failures than non-streaming calls.
     Callers should be prepared to handle exceptions and, if appropriate,
     retry the entire interaction at a higher level.
-    
+
     Note: Streaming with function calls will still receive the full response.
     Only the final conversational response will be streamed.
-    
+
     Args:
         messages: List of chat messages
         model: Model to use (defaults to configured model)
@@ -208,26 +208,24 @@ class ConversationHistory:
 
     def add_tool_message(self, tool_call_id: str, content: str) -> None:
         """Add tool response message to history."""
-        self.messages.append({
-            "role": "tool",
-            "tool_call_id": tool_call_id,
-            "content": content
-        })
+        self.messages.append({"role": "tool", "tool_call_id": tool_call_id, "content": content})
 
     def add_assistant_with_tool_calls(self, message) -> None:
         """Add assistant message with tool calls to history."""
-        self.messages.append({
-            "role": "assistant",
-            "content": message.content,
-            "tool_calls": [{
-                "id": tc.id,
-                "type": tc.type,
-                "function": {
-                    "name": tc.function.name,
-                    "arguments": tc.function.arguments
-                }
-            } for tc in message.tool_calls]
-        })
+        self.messages.append(
+            {
+                "role": "assistant",
+                "content": message.content,
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": tc.type,
+                        "function": {"name": tc.function.name, "arguments": tc.function.arguments},
+                    }
+                    for tc in message.tool_calls
+                ],
+            }
+        )
 
     def get_messages(self) -> list[ChatCompletionMessageParam]:
         """Get current message history."""

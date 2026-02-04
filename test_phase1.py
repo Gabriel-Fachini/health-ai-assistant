@@ -22,11 +22,7 @@ def test_pydantic_patient_model():
 
     # Test 2: Valid data update
     try:
-        patient.update(
-            first_name="John",
-            last_name="Doe",
-            date_of_birth="1990-05-15"
-        )
+        patient.update(first_name="John", last_name="Doe", date_of_birth="1990-05-15")
         assert patient.first_name == "John"
         assert patient.last_name == "Doe"
         print("✅ Valid data update works correctly")
@@ -157,7 +153,12 @@ def test_function_validation_models():
 
     # Test 4: Valid address with CEP (Brazilian format)
     try:
-        args = {"street": "Avenida Paulista, 1578", "city": "São Paulo", "state": "SP", "cep": "01310-100"}
+        args = {
+            "street": "Avenida Paulista, 1578",
+            "city": "São Paulo",
+            "state": "SP",
+            "cep": "01310-100",
+        }
         validated, error = validate_function_args(args, AddressInfoArgs)
         assert error is None
         assert validated["cep"] == "01310-100"
@@ -197,6 +198,7 @@ def test_litellm_integration():
 
     try:
         from llm_client import get_model, send_message
+
         print("✅ LiteLLM imports successful")
     except Exception as e:
         print(f"❌ LiteLLM imports failed: {e}")
@@ -204,7 +206,7 @@ def test_litellm_integration():
 
     # Test that functions have retry decorators
     try:
-        assert hasattr(send_message, '__wrapped__')  # Has retry decorator
+        assert hasattr(send_message, "__wrapped__")  # Has retry decorator
         print("✅ send_message has retry decorator")
     except (AssertionError, AttributeError):
         print("⚠️  send_message may not have retry decorator (not critical)")
@@ -250,8 +252,8 @@ def test_config_updates():
         from config import Config
 
         # Check for new configuration attributes
-        assert hasattr(Config, 'LLM_MODEL')
-        assert hasattr(Config, 'LLM_FALLBACK_MODELS')
+        assert hasattr(Config, "LLM_MODEL")
+        assert hasattr(Config, "LLM_FALLBACK_MODELS")
         print("✅ Config has new LLM settings")
 
     except Exception as e:
@@ -274,8 +276,8 @@ def test_backward_compatibility():
 
         # Check that patient is still created correctly
         assert session.patient is not None
-        assert hasattr(session.patient, 'first_name')
-        assert hasattr(session.patient, 'update')
+        assert hasattr(session.patient, "first_name")
+        assert hasattr(session.patient, "update")
 
         # Test updating patient (should work like before)
         session.patient.update(first_name="Test", last_name="User")

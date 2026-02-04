@@ -28,10 +28,10 @@ logger = logging.getLogger(__name__)
 
 def get_stage_guidance_message(session: SessionContext) -> str:
     """Generate guidance message based on current conversation stage.
-    
+
     Args:
         session: Current session context with stage information
-        
+
     Returns:
         Guidance message to help LLM stay on track
     """
@@ -50,7 +50,9 @@ def get_stage_guidance_message(session: SessionContext) -> str:
         missing = session.get_missing_fields()
         if missing:
             return f"CURRENT STAGE: INSURANCE - Collect: {', '.join(missing)}. Do NOT move to chief complaint until you have payer_name."
-        return "CURRENT STAGE: INSURANCE - Insurance info collected. You can move to chief complaint."
+        return (
+            "CURRENT STAGE: INSURANCE - Insurance info collected. You can move to chief complaint."
+        )
 
     elif stage == ConversationStage.COMPLAINT:
         missing = session.get_missing_fields()
@@ -68,7 +70,9 @@ def get_stage_guidance_message(session: SessionContext) -> str:
         missing = session.get_missing_fields()
         if missing:
             return "CURRENT STAGE: SCHEDULING - Display doctors and help patient select appointment. Do NOT move to confirmation until appointment is scheduled."
-        return "CURRENT STAGE: SCHEDULING - Appointment scheduled. You can provide final confirmation."
+        return (
+            "CURRENT STAGE: SCHEDULING - Appointment scheduled. You can provide final confirmation."
+        )
 
     elif stage == ConversationStage.CONFIRMATION:
         return "CURRENT STAGE: CONFIRMATION - Provide complete appointment summary and thank the patient."
@@ -106,7 +110,9 @@ def main():
     logger.info("Advanced to PATIENT_INFO stage after greeting")
 
     print_header("Health AI Assistant")
-    print_status("Type 'exit' to end conversation | Type 'status' to view collected data", status="info")
+    print_status(
+        "Type 'exit' to end conversation | Type 'status' to view collected data", status="info"
+    )
     print()
 
     while True:
@@ -146,10 +152,7 @@ def main():
         if stage_guidance:
             # Insert stage guidance right after the initial system prompt (index 1)
             # to maintain predictable message ordering
-            messages_with_guidance.insert(1, {
-                "role": "system",
-                "content": stage_guidance
-            })
+            messages_with_guidance.insert(1, {"role": "system", "content": stage_guidance})
             logger.info(f"Stage guidance: {stage_guidance}")
 
         # Show loading spinner while getting response
@@ -158,10 +161,7 @@ def main():
 
         try:
             # Get assistant response with tools and stage guidance
-            response_message = send_message(
-                messages_with_guidance,
-                tools=ALL_TOOLS
-            )
+            response_message = send_message(messages_with_guidance, tools=ALL_TOOLS)
 
             spinner.stop()
 
@@ -206,7 +206,7 @@ def main():
                                 appointment_args = {
                                     "provider_id": selection["provider_id"],
                                     "appointment_datetime": selection["appointment_datetime"],
-                                    "appointment_type": "New Patient Visit"  # Default type
+                                    "appointment_type": "New Patient Visit",  # Default type
                                 }
                                 appointment_result = FUNCTION_HANDLERS["collect_appointment_info"](
                                     appointment_args, session
@@ -241,16 +241,10 @@ def main():
                 if stage_guidance:
                     # Insert stage guidance right after the initial system prompt (index 1)
                     # to maintain predictable message ordering
-                    messages_with_guidance.insert(1, {
-                        "role": "system",
-                        "content": stage_guidance
-                    })
+                    messages_with_guidance.insert(1, {"role": "system", "content": stage_guidance})
 
                 spinner.start()
-                response_message = send_message(
-                    messages_with_guidance,
-                    tools=ALL_TOOLS
-                )
+                response_message = send_message(messages_with_guidance, tools=ALL_TOOLS)
                 spinner.stop()
 
             # Display assistant response
@@ -268,7 +262,7 @@ def main():
                     stream_message(messages_with_guidance),
                     style="cyan",
                     panel=True,
-                    panel_title="Assistant"
+                    panel_title="Assistant",
                 )
 
             # Add assistant response to history
@@ -286,4 +280,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
