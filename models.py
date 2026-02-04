@@ -169,8 +169,7 @@ class Patient(BaseModel):
         Returns:
             Full name as a string, or None if no name components are set
         """
-        name_parts = [self.first_name, self.last_name]
-        name_parts = [part for part in name_parts if part]
+        name_parts: list[str] = [p for p in [self.first_name, self.last_name] if p]
         return " ".join(name_parts) if name_parts else None
 
     def get_address(self) -> str | None:
@@ -186,7 +185,7 @@ class Patient(BaseModel):
         if self.street:
             parts.append(self.street)
 
-        city_state_cep = []
+        city_state_cep: list[str] = []
         if self.city:
             city_state_cep.append(self.city)
         if self.state:

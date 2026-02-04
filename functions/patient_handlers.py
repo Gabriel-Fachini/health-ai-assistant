@@ -4,6 +4,7 @@ import logging
 import re
 
 from pydantic import BaseModel, ValidationError, field_validator
+from yaspin.core import Yaspin
 
 from mock_data import MOCK_DOCTORS
 from session import ConversationStage, FunctionResult, SessionContext
@@ -522,7 +523,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
 
         # If only CEP was provided (without other fields), query ViaCEP
         if not any(k in validated_args for k in ["street", "city", "state"]):
-            spinner = show_loading("Looking up ZIP code in database...")
+            spinner: Yaspin = show_loading("Looking up ZIP code in database...")
             spinner.start()
 
             try:
@@ -623,12 +624,16 @@ def format_doctors_display() -> str:
     output_lines.append("🏥 Available Doctors and Schedules:\n")
 
     for idx, doctor in enumerate(MOCK_DOCTORS, 1):
-        output_lines.append(f"\n{idx}. {doctor['name']} - {doctor['specialty']}")
-        output_lines.append(f"   Provider ID: {doctor['provider_id']}")
+        # Cast to dict for proper type inference
+        d: dict[str, str | list[dict[str, str]]] = doctor  # type: ignore[assignment]
+        output_lines.append(f"\n{idx}. {d['name']} - {d['specialty']}")
+        output_lines.append(f"   Provider ID: {d['provider_id']}")
         output_lines.append("   Available slots:")
 
-        for slot in doctor["available_slots"]:
-            output_lines.append(f"   • {slot['weekday']}, {slot['date']} at {slot['time']}")
+        slots = d["available_slots"]
+        if isinstance(slots, list):
+            for slot in slots:
+                output_lines.append(f"   • {slot['weekday']}, {slot['date']} at {slot['time']}")
 
     return "\n".join(output_lines)
 

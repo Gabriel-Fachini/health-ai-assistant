@@ -12,6 +12,7 @@ from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 from yaspin import yaspin
+from yaspin.core import Yaspin
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +38,7 @@ COLORS = {
 # ============================================================
 
 
-def show_loading(text: str = "Loading...") -> yaspin:
+def show_loading(text: str = "Loading...") -> "Yaspin":
     """Create and return a loading spinner.
 
     Args:
@@ -132,8 +133,9 @@ def stream_response(
     full_text = ""
 
     # Stream text with animation and real-time panel update
+    effective_style = style if style is not None else ""
     with Live(
-        Text("", style=style),
+        Text("", style=effective_style),
         console=console,
         refresh_per_second=60,
         transient=False,
@@ -141,7 +143,7 @@ def stream_response(
         for chunk in text_generator:
             full_text += chunk
             # Update the live display with the accumulated text
-            styled_text = Text(full_text, style=style)
+            styled_text = Text(full_text, style=effective_style)
             if panel:
                 panel_obj = Panel(
                     styled_text,

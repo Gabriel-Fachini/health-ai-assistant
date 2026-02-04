@@ -87,8 +87,9 @@ class SessionContext:
         """Reset session to initial state."""
         self.patient = Patient()  # type: ignore[call-arg]
         self.appointment_selected = False
+        system_content = self.conversation.messages[0]["content"]
         self.conversation = ConversationHistory(
-            system_prompt=self.conversation.messages[0]["content"]
+            system_prompt=str(system_content) if system_content else ""
         )
         self.stage = ConversationStage.GREETING
         logger.info("Session reset to GREETING stage")
