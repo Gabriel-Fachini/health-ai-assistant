@@ -1,13 +1,14 @@
 """Patient information collection functions and handlers."""
 
 import logging
-from typing import Optional
-from pydantic import BaseModel, ValidationError, field_validator
 import re
+
+from pydantic import BaseModel, ValidationError, field_validator
+
 from mock_data import MOCK_DOCTORS
-from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
+from session import ConversationStage, FunctionResult, SessionContext
 from ui import show_loading
-from session import SessionContext, FunctionResult, ConversationStage
+from viacep_lib import consultar_cep, extrair_dados_endereco, validate_cep_format
 
 logger = logging.getLogger(__name__)
 
@@ -18,13 +19,13 @@ logger = logging.getLogger(__name__)
 
 class PatientInfoArgs(BaseModel):
     """Validation model for patient information arguments."""
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
-    date_of_birth: Optional[str] = None
-    
+    first_name: str | None = None
+    last_name: str | None = None
+    date_of_birth: str | None = None
+
     @field_validator("first_name", "last_name")
     @classmethod
-    def validate_name(cls, value: Optional[str]) -> Optional[str]:
+    def validate_name(cls, value: str | None) -> str | None:
         """Validate name fields - accepts Unicode characters for international names."""
         if value is None:
             return value
@@ -41,12 +42,12 @@ class PatientInfoArgs(BaseModel):
 
 class InsuranceInfoArgs(BaseModel):
     """Validation model for insurance information arguments."""
-    payer_name: Optional[str] = None
-    insurance_id: Optional[str] = None
-    
+    payer_name: str | None = None
+    insurance_id: str | None = None
+
     @field_validator("insurance_id")
     @classmethod
-    def validate_insurance_id(cls, value: Optional[str]) -> Optional[str]:
+    def validate_insurance_id(cls, value: str | None) -> str | None:
         """Validate insurance ID - treats empty strings as None."""
         if value is None:
             return value
@@ -59,53 +60,53 @@ class InsuranceInfoArgs(BaseModel):
 
 class ChiefComplaintArgs(BaseModel):
     """Validation model for chief complaint arguments."""
-    chief_complaint: Optional[str] = None
+    chief_complaint: str | None = None
 
 
 class AddressInfoArgs(BaseModel):
     """Validation model for address information arguments."""
-    street: Optional[str] = None
-    city: Optional[str] = None
-    state: Optional[str] = None
-    cep: Optional[str] = None
-    
+    street: str | None = None
+    city: str | None = None
+    state: str | None = None
+    cep: str | None = None
+
     @field_validator("cep")
     @classmethod
-    def validate_cep(cls, value: Optional[str]) -> Optional[str]:
+    def validate_cep(cls, value: str | None) -> str | None:
         """Validate Brazilian ZIP code (CEP) format."""
         return validate_cep_format(value)
-    
+
     @field_validator("state")
     @classmethod
-    def validate_state(cls, value: Optional[str]) -> Optional[str]:
+    def validate_state(cls, value: str | None) -> str | None:
         """Validate Brazilian state abbreviation (UF)."""
         if value is None:
             return value
-        
+
         value = value.strip().upper()
-        
+
         # Treat empty string as None
         if not value:
             return None
-        
+
         # Valid Brazilian state codes
         valid_states = [
             "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA",
             "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN",
             "RS", "RO", "RR", "SC", "SP", "SE", "TO"
         ]
-        
+
         if value not in valid_states:
-            raise ValueError(f"State must be a valid 2-letter code (e.g., SP, RJ, MG)")
-        
+            raise ValueError("State must be a valid 2-letter code (e.g., SP, RJ, MG)")
+
         return value
 
 
 class AppointmentInfoArgs(BaseModel):
     """Validation model for appointment information arguments."""
-    provider_id: Optional[str] = None
-    appointment_datetime: Optional[str] = None
-    appointment_type: Optional[str] = None
+    provider_id: str | None = None
+    appointment_datetime: str | None = None
+    appointment_type: str | None = None
 
 
 def normalize_name(name: str) -> str:
@@ -126,7 +127,7 @@ def normalize_name(name: str) -> str:
 # VALIDATION WRAPPER FOR FUNCTION HANDLERS
 # ============================================================
 
-def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[Optional[dict], Optional[str]]:
+def validate_function_args(args: dict, model_class: type[BaseModel]) -> tuple[dict | None, str | None]:
     """Validate function arguments using a Pydantic model.
     
     Args:
@@ -206,7 +207,7 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Validate arguments
     validated_args, error = validate_function_args(arguments, PatientInfoArgs)
     if error:
@@ -215,7 +216,7 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Check if any fields were provided
     if validated_args is None or not validated_args:
         return FunctionResult(
@@ -223,13 +224,13 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Normalize first and last names
     if "first_name" in validated_args and validated_args["first_name"]:
         validated_args["first_name"] = normalize_name(validated_args["first_name"])
     if "last_name" in validated_args and validated_args["last_name"]:
         validated_args["last_name"] = normalize_name(validated_args["last_name"])
-    
+
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -240,17 +241,17 @@ def handle_collect_patient_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Return confirmation with what was collected
     collected_fields = list(validated_args.keys())
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Patient info updated: {collected_fields}")
-    
+
     # Advance stage if all patient info is complete
     if session.is_stage_complete():
         session.advance_stage(ConversationStage.INSURANCE)
         logger.info("Patient info stage complete, advanced to INSURANCE")
-    
+
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -303,7 +304,7 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             success=False,
             data=arguments
         )
-    
+
     # Validate arguments
     validated_args, error = validate_function_args(arguments, InsuranceInfoArgs)
     if error:
@@ -312,7 +313,7 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             success=False,
             data=arguments
         )
-    
+
     # Check if any fields were provided
     if validated_args is None or not validated_args:
         return FunctionResult(
@@ -320,7 +321,7 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             success=False,
             data=arguments
         )
-    
+
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -331,17 +332,17 @@ def handle_collect_insurance_info(arguments: dict, session: SessionContext) -> F
             success=False,
             data=arguments
         )
-    
+
     # Return confirmation with what was collected
     collected_fields = list(validated_args.keys())
     message = f"Successfully saved: {', '.join(collected_fields)}"
     logger.info(f"Insurance info updated: {collected_fields}")
-    
+
     # Advance stage if insurance info is complete
     if session.is_stage_complete():
         session.advance_stage(ConversationStage.COMPLAINT)
         logger.info("Insurance info stage complete, advanced to COMPLAINT")
-    
+
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -390,7 +391,7 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
             success=False,
             data=arguments
         )
-    
+
     # Validate arguments
     validated_args, error = validate_function_args(arguments, ChiefComplaintArgs)
     if error:
@@ -399,7 +400,7 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
             success=False,
             data=arguments
         )
-    
+
     # Check if any fields were provided
     if validated_args is None or not validated_args:
         return FunctionResult(
@@ -407,7 +408,7 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
             success=False,
             data=arguments
         )
-    
+
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -418,20 +419,20 @@ def handle_collect_chief_complaint(arguments: dict, session: SessionContext) -> 
             success=False,
             data=arguments
         )
-    
+
     # Return confirmation with empathetic response
     if "chief_complaint" in validated_args and validated_args["chief_complaint"]:
         message = f"Thank you for sharing. I've noted your concern: {validated_args['chief_complaint']}. Let me gather some more information to help you better."
     else:
         message = "I've saved your information."
-    
+
     logger.info(f"Chief complaint updated: {validated_args.get('chief_complaint', 'N/A')}")
-    
+
     # Advance stage if chief complaint is complete
     if session.is_stage_complete():
         session.advance_stage(ConversationStage.ADDRESS)
         logger.info("Chief complaint stage complete, advanced to ADDRESS")
-    
+
     return FunctionResult(message=message, success=True, data=validated_args)
 
 
@@ -494,7 +495,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AddressInfoArgs)
     if error:
@@ -503,7 +504,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Check if validation returned None
     if validated_args is None:
         return FunctionResult(
@@ -511,25 +512,25 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # If only CEP was provided, try to auto-complete with ViaCEP
     if "cep" in validated_args and validated_args["cep"]:
         cep = validated_args["cep"]
-        
+
         # If only CEP was provided (without other fields), query ViaCEP
         if not any(k in validated_args for k in ["street", "city", "state"]):
             spinner = show_loading("Looking up ZIP code in database...")
             spinner.start()
-            
+
             try:
                 dados_cep = consultar_cep(cep)
-                
+
                 # Extract standardized data
                 endereco_completo = extrair_dados_endereco(dados_cep)
-                
+
                 # Update validated_args with ViaCEP data
                 validated_args.update(endereco_completo)
-                
+
                 spinner.stop()
                 logger.info(f"CEP {cep} found: {endereco_completo.get('city')}/{endereco_completo.get('state')}")
 
@@ -537,11 +538,11 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
                 spinner.stop()
                 logger.error(f"Error looking up ZIP code: {str(e)}")
                 return FunctionResult(
-                    message=f"Could not look up ZIP code. Please provide the complete address.",
+                    message="Could not look up ZIP code. Please provide the complete address.",
                     success=False,
                     data=arguments
                 )
-    
+
     # Update patient with whatever fields are provided (partial updates allowed)
     try:
         session.patient.update(**validated_args)
@@ -552,7 +553,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
             success=False,
             data=arguments
         )
-    
+
     # Build confirmation message with collected fields
     collected_parts = []
     if "street" in validated_args and validated_args["street"]:
@@ -563,7 +564,7 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
         collected_parts.append(f"State: {validated_args['state']}")
     if "cep" in validated_args and validated_args["cep"]:
         collected_parts.append(f"ZIP/CEP: {validated_args['cep']}")
-    
+
     # Check if all address fields are now complete
     all_fields_complete = all([
         session.patient.street,
@@ -571,28 +572,28 @@ def handle_collect_address_info(arguments: dict, session: SessionContext) -> Fun
         session.patient.state,
         session.patient.cep
     ])
-    
+
     message = ""
     trigger_action = None
-    
+
     if collected_parts:
-        message = f"Address information saved:\n" + "\n".join(collected_parts)
+        message = "Address information saved:\n" + "\n".join(collected_parts)
     else:
         message = "Address information saved."
-    
+
     # If all fields are complete, proceed to doctors selection
     if all_fields_complete:
         message += "\n\n✓ Complete address registered!"
-        
+
         # Signal to display doctors
         trigger_action = "display_doctors"
         logger.info("Address complete, triggering doctor display")
-        
+
         # Advance stage to SCHEDULING
         if session.is_stage_complete():
             session.advance_stage(ConversationStage.SCHEDULING)
             logger.info("Address stage complete, advanced to SCHEDULING")
-    
+
     return FunctionResult(
         message=message,
         trigger_action=trigger_action,
@@ -622,17 +623,17 @@ def format_doctors_display() -> str:
     """
     output_lines = []
     output_lines.append("🏥 Available Doctors and Schedules:\n")
-    
+
     for idx, doctor in enumerate(MOCK_DOCTORS, 1):
         output_lines.append(f"\n{idx}. {doctor['name']} - {doctor['specialty']}")
         output_lines.append(f"   Provider ID: {doctor['provider_id']}")
         output_lines.append("   Available slots:")
-        
+
         for slot in doctor['available_slots']:
             output_lines.append(
                 f"   • {slot['weekday']}, {slot['date']} at {slot['time']}"
             )
-    
+
     return "\n".join(output_lines)
 
 
@@ -715,7 +716,7 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
             success=False,
             data=arguments
         )
-    
+
     # Validate arguments
     validated_args, error = validate_function_args(arguments, AppointmentInfoArgs)
     if error:
@@ -724,7 +725,7 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
             success=False,
             data=arguments
         )
-    
+
     # Check if any fields were provided
     if validated_args is None or not validated_args:
         return FunctionResult(
@@ -732,7 +733,7 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
             success=False,
             data=arguments
         )
-    
+
     # Update patient with new data
     try:
         session.patient.update(**validated_args)
@@ -743,13 +744,13 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
             success=False,
             data=arguments
         )
-    
+
     # Mark that appointment has been selected
     session.appointment_selected = True
-    
+
     # Build confirmation message
     confirmation_parts = []
-    
+
     if "provider_id" in validated_args and validated_args["provider_id"]:
         # Find doctor name
         doctor_name = next(
@@ -757,25 +758,25 @@ def handle_collect_appointment_info(arguments: dict, session: SessionContext) ->
             validated_args["provider_id"]
         )
         confirmation_parts.append(f"Provider: {doctor_name}")
-    
+
     if "appointment_datetime" in validated_args and validated_args["appointment_datetime"]:
         confirmation_parts.append(f"Date & Time: {validated_args['appointment_datetime']}")
-    
+
     if "appointment_type" in validated_args and validated_args["appointment_type"]:
         confirmation_parts.append(f"Type: {validated_args['appointment_type']}")
-    
+
     if confirmation_parts:
         message = "✓ Appointment scheduled:\n" + "\n".join(confirmation_parts)
     else:
         message = "I've saved your appointment information."
-    
+
     logger.info(f"Appointment scheduled for patient: {confirmation_parts}")
-    
+
     # Advance stage if appointment info is complete
     if session.is_stage_complete():
         session.advance_stage(ConversationStage.CONFIRMATION)
         logger.info("Appointment stage complete, advanced to CONFIRMATION")
-    
+
     return FunctionResult(message=message, success=True, data=validated_args)
 
 

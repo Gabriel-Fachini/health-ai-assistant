@@ -9,24 +9,26 @@ It reads provider-specific API keys from environment variables:
 - And more: https://docs.litellm.ai/docs/set_keys
 """
 
-import os
 import logging
-from typing import Optional, Generator, Any
+import os
+from collections.abc import Generator
+from typing import Any
+
 from litellm import completion
 from litellm.exceptions import (
-    RateLimitError,
-    Timeout,
     APIConnectionError,
-    ServiceUnavailableError,
     InternalServerError,
+    RateLimitError,
+    ServiceUnavailableError,
+    Timeout,
 )
 from openai.types.chat import ChatCompletionMessageParam
 from tenacity import (
+    before_sleep_log,
     retry,
+    retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
-    retry_if_exception_type,
-    before_sleep_log,
 )
 
 logger = logging.getLogger(__name__)
@@ -49,13 +51,13 @@ def get_model() -> str:
         Model string in format 'provider/model' or just 'model' for OpenAI
     """
     model = os.getenv("LLM_MODEL", "gpt-4.1-nano")
-    
+
     # If model includes provider prefix (e.g., "anthropic/claude-3-sonnet"), use as-is
     # Otherwise, assume OpenAI
     return model
 
 
-def get_fallback_models() -> Optional[list[str]]:
+def get_fallback_models() -> list[str] | None:
     """Get fallback models if configured.
     
     Returns:
@@ -76,10 +78,10 @@ def get_fallback_models() -> Optional[list[str]]:
 )
 def send_message(
     messages: list[ChatCompletionMessageParam],
-    model: Optional[str] = None,
+    model: str | None = None,
     temperature: float = 0.5,
-    max_tokens: Optional[int] = None,
-    tools: Optional[list] = None,
+    max_tokens: int | None = None,
+    tools: list | None = None,
 ) -> Any:
     """Send messages to LLM and return full response message.
     
@@ -98,25 +100,25 @@ def send_message(
     """
     if model is None:
         model = get_model()
-    
+
     kwargs = {
         "model": model,
         "messages": messages,
         "temperature": temperature,
     }
-    
+
     if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
-    
+
     if tools:
         kwargs["tools"] = tools
-    
+
     # Add fallback models if configured
     fallback_models = get_fallback_models()
     if fallback_models:
         kwargs["fallbacks"] = fallback_models
         logger.info(f"Using model {model} with fallbacks: {fallback_models}")
-    
+
     try:
         response = completion(**kwargs)
         # LiteLLM returns ModelResponse with standard OpenAI-compatible structure
@@ -128,10 +130,10 @@ def send_message(
 
 def stream_message(
     messages: list[ChatCompletionMessageParam],
-    model: Optional[str] = None,
+    model: str | None = None,
     temperature: float = 0.5,
-    max_tokens: Optional[int] = None,
-    tools: Optional[list] = None,
+    max_tokens: int | None = None,
+    tools: list | None = None,
 ) -> Generator[str, None, None]:
     """Note: This function does NOT use retry logic. Generators cannot be safely
     retried once they start yielding values, so transient errors (e.g.,
@@ -156,26 +158,26 @@ def stream_message(
     """
     if model is None:
         model = get_model()
-    
+
     kwargs = {
         "model": model,
         "messages": messages,
         "temperature": temperature,
         "stream": True,
     }
-    
+
     if max_tokens is not None:
         kwargs["max_tokens"] = max_tokens
-    
+
     if tools:
         kwargs["tools"] = tools
-    
+
     # Add fallback models if configured
     fallback_models = get_fallback_models()
     if fallback_models:
         kwargs["fallbacks"] = fallback_models
         logger.info(f"Using model {model} with fallbacks: {fallback_models}")
-    
+
     try:
         response = completion(**kwargs)
         # LiteLLM streaming returns chunks with .choices[0].delta.content

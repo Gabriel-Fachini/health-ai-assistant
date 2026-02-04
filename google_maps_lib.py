@@ -1,13 +1,15 @@
 """Google Maps API integration for address validation."""
 
-import googlemaps
 import logging
-from typing import Optional, Dict, Any
+from typing import Any
+
+import googlemaps
+
 from config import Config
 
 logger = logging.getLogger(__name__)
 
-_client: Optional[googlemaps.Client] = None
+_client: googlemaps.Client | None = None
 
 
 def get_client() -> googlemaps.Client:
@@ -16,7 +18,7 @@ def get_client() -> googlemaps.Client:
     if _client is None:
         if not Config.GOOGLE_MAPS_API_KEY:
             logger.error("GOOGLE_MAPS_API_KEY not configured in environment variables")
-            raise EnvironmentError("GOOGLE_MAPS_API_KEY not found in environment variables")
+            raise OSError("GOOGLE_MAPS_API_KEY not found in environment variables")
         _client = googlemaps.Client(key=Config.GOOGLE_MAPS_API_KEY)
     return _client
 
@@ -26,7 +28,7 @@ def validate_address(
     city: str,
     state: str,
     zip_code: str
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Validate address using Google Maps Geocoding API.
     
     Args:
@@ -46,13 +48,13 @@ def validate_address(
     """
     # Build full address string
     full_address = f"{street}, {city}, {state} {zip_code}"
-    
+
     try:
         client = get_client()
-        
+
         # Call Geocoding API
         geocode_result = client.geocode(full_address)
-        
+
         # Check if we got results
         if not geocode_result or len(geocode_result) == 0:
             return {
@@ -61,20 +63,20 @@ def validate_address(
                 "error": "Address not found. Please verify the address details.",
                 "components": None
             }
-        
+
         # Get the first (best) result
         result = geocode_result[0]
-        
+
         # Extract formatted address
         formatted_address = result.get("formatted_address", "")
-        
+
         # Extract address components for detailed validation
         components = {}
         for component in result.get("address_components", []):
             types = component.get("types", [])
             long_name = component.get("long_name")
             short_name = component.get("short_name")
-            
+
             if "street_number" in types:
                 components["street_number"] = long_name
             elif "route" in types:
@@ -92,7 +94,7 @@ def validate_address(
                 components["zip_code"] = long_name
             elif "country" in types:
                 components["country"] = short_name
-        
+
         # Validation successful
         return {
             "valid": True,
@@ -100,13 +102,13 @@ def validate_address(
             "error": None,
             "components": components
         }
-        
-    except googlemaps.exceptions.ApiError as e:
+
+    except googlemaps.exceptions.ApiError:
         # API error (invalid key, quota exceeded, etc.)
         return {
             "valid": True,  # Fallback: accept address on API failure
             "formatted_address": full_address,
-            "error": f"Unable to validate address at this time. Proceeding with entered address.",
+            "error": "Unable to validate address at this time. Proceeding with entered address.",
             "components": None
         }
     except googlemaps.exceptions.Timeout:
@@ -117,17 +119,17 @@ def validate_address(
             "error": "Address validation timed out. Proceeding with entered address.",
             "components": None
         }
-    except Exception as e:
+    except Exception:
         # Any other error
         return {
             "valid": True,  # Fallback: accept address on unexpected error
             "formatted_address": full_address,
-            "error": f"Address validation unavailable. Proceeding with entered address.",
+            "error": "Address validation unavailable. Proceeding with entered address.",
             "components": None
         }
 
 
-def format_validation_message(validation_result: Dict[str, Any]) -> str:
+def format_validation_message(validation_result: dict[str, Any]) -> str:
     """Format validation result into a human-readable message.
     
     Args:
@@ -139,11 +141,11 @@ def format_validation_message(validation_result: Dict[str, Any]) -> str:
     if not validation_result["valid"]:
         # Address not found
         return f"⚠️ {validation_result['error']}"
-    
+
     if validation_result["error"]:
         # API error/fallback - show warning but proceed
         return f"ℹ️ {validation_result['error']}"
-    
+
     # Valid address - show formatted version
     formatted = validation_result["formatted_address"]
     return f"✓ Address validated: {formatted}"

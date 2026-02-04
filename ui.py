@@ -1,17 +1,17 @@
 """Terminal UI components for the Health AI Assistant."""
 
+import logging
 import sys
 import time
-import logging
-from typing import Optional
-from rich.console import Console
-from rich.panel import Panel
-from rich.text import Text
-from rich.table import Table
-from rich.markdown import Markdown
-from yaspin import yaspin
+
 import questionary
 from questionary import Style
+from rich.console import Console
+from rich.markdown import Markdown
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+from yaspin import yaspin
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ def get_user_input(prompt: str = "You") -> str:
 def typewriter_print(
     text: str,
     delay: float = 0.02,
-    style: Optional[str] = None,
+    style: str | None = None,
     panel: bool = False,
     panel_title: str = "Assistant",
 ) -> None:
@@ -109,7 +109,7 @@ def typewriter_print(
 
 def stream_response(
     text_generator,
-    style: Optional[str] = None,
+    style: str | None = None,
     panel: bool = True,
     panel_title: str = "Assistant",
 ) -> str:
@@ -125,9 +125,9 @@ def stream_response(
         The full text that was streamed
     """
     from rich.live import Live
-    
+
     full_text = ""
-    
+
     # Stream text with animation and real-time panel update
     with Live(
         Text("", style=style),
@@ -149,9 +149,9 @@ def stream_response(
                 live.update(panel_obj)
             else:
                 live.update(styled_text)
-            
+
             time.sleep(0.02)  # Consistent typewriter delay
-    
+
     console.print()  # New line at the end
     return full_text
 
@@ -282,12 +282,12 @@ def print_patient_data_table(patient_data: dict) -> None:
     table = Table(title="Patient Information", border_style=COLORS["primary"])
     table.add_column("Field", style=f"bold {COLORS['accent']}")
     table.add_column("Value", style=COLORS["neutral"])
-    
+
     for key, value in patient_data.items():
         # Format key with proper spacing and capitalization
         formatted_key = key.replace("_", " ").title()
         table.add_row(formatted_key, str(value) if value else "—")
-    
+
     console.print(table)
 
 
@@ -303,12 +303,12 @@ def print_doctors_table(doctors_data: list) -> None:
         show_header=True,
         header_style=f"bold {COLORS['accent']}"
     )
-    
+
     table.add_column("ID", style=f"bold {COLORS['primary']}", justify="center")
     table.add_column("Doctor Name", style="bold cyan")
     table.add_column("Specialty", style="magenta")
     table.add_column("Available Slots", style=COLORS["neutral"])
-    
+
     for doctor in doctors_data:
         # Format available slots
         slots_text = []
@@ -317,14 +317,14 @@ def print_doctors_table(doctors_data: list) -> None:
                 f"• {slot['weekday']}, {slot['date']}\n  {slot['time']}"
             )
         slots_formatted = "\n\n".join(slots_text)
-        
+
         table.add_row(
             doctor["provider_id"],
             doctor["name"],
             doctor["specialty"],
             slots_formatted
         )
-    
+
     console.print("\n")
     console.print(table)
     console.print("\n")
@@ -352,12 +352,12 @@ def interactive_doctor_selection(doctors_data: list) -> dict:
         ('text', ''),                       # Plain text
         ('disabled', 'fg:#858585 italic')   # Disabled choices
     ])
-    
+
     # Step 1: Select a doctor
     console.print()
     console.print(Text("📋 Select a Doctor", style=f"bold {COLORS['primary']}"))
     console.print()
-    
+
     # Create choices for doctors
     doctor_choices = []
     for doctor in doctors_data:
@@ -366,7 +366,7 @@ def interactive_doctor_selection(doctors_data: list) -> dict:
             'name': choice_text,
             'value': doctor
         })
-    
+
     selected_doctor = questionary.select(
         "Use arrow keys to navigate, Enter to select:",
         choices=doctor_choices,
@@ -375,25 +375,25 @@ def interactive_doctor_selection(doctors_data: list) -> dict:
         use_arrow_keys=True,
         instruction=" "
     ).ask()
-    
+
     if not selected_doctor:
         # User cancelled (Ctrl+C)
         raise KeyboardInterrupt("Selection cancelled")
-    
+
     console.print()
     console.print(
-        Text(f"✓ Selected: ", style=f"bold {COLORS['success']}"),
+        Text("✓ Selected: ", style=f"bold {COLORS['success']}"),
         Text(f"{selected_doctor['name']}", style="bold cyan")
     )
     console.print()
-    
+
     # Step 2: Select an appointment time
     console.print(
-        Text(f"📅 Available Appointments for {selected_doctor['name']}", 
+        Text(f"📅 Available Appointments for {selected_doctor['name']}",
              style=f"bold {COLORS['primary']}")
     )
     console.print()
-    
+
     # Create choices for time slots
     slot_choices = []
     for slot in selected_doctor["available_slots"]:
@@ -402,7 +402,7 @@ def interactive_doctor_selection(doctors_data: list) -> dict:
             'name': choice_text,
             'value': slot
         })
-    
+
     selected_slot = questionary.select(
         "Use arrow keys to navigate, Enter to select:",
         choices=slot_choices,
@@ -411,28 +411,28 @@ def interactive_doctor_selection(doctors_data: list) -> dict:
         use_arrow_keys=True,
         instruction=" "
     ).ask()
-    
+
     if not selected_slot:
         # User cancelled (Ctrl+C)
         raise KeyboardInterrupt("Selection cancelled")
-    
+
     console.print()
     console.print(
         Text("✓ Selected: ", style=f"bold {COLORS['success']}"),
-        Text(f"{selected_slot['weekday']}, {selected_slot['date']} at {selected_slot['time']}", 
+        Text(f"{selected_slot['weekday']}, {selected_slot['date']} at {selected_slot['time']}",
              style="bold cyan")
     )
     console.print()
-    
+
     # Convert to datetime format (YYYY-MM-DD HH:MM)
     # Parse time from "09:00 AM" format to "09:00" 24-hour format
     time_str = selected_slot['time']
     from datetime import datetime
     time_obj = datetime.strptime(time_str, "%I:%M %p")
     time_24h = time_obj.strftime("%H:%M")
-    
+
     appointment_datetime = f"{selected_slot['date']} {time_24h}"
-    
+
     return {
         "provider_id": selected_doctor["provider_id"],
         "doctor_name": selected_doctor["name"],
@@ -465,9 +465,9 @@ def print_exit_message(patient_data: dict) -> None:
     """
     console.print("\n")
     print_status("Thank you for using Health AI Assistant!", status="success")
-    
+
     if patient_data:
         console.print(Text("\nCollected Information:", style=f"bold {COLORS['primary']}"))
         print_patient_data_table(patient_data)
-    
+
     console.print()

@@ -9,14 +9,14 @@ Documentation: https://viacep.com.br/
 
 import logging
 import re
-from typing import Dict
+
 import requests
 from tenacity import (
+    before_sleep_log,
     retry,
+    retry_if_exception_type,
     stop_after_attempt,
     wait_exponential,
-    retry_if_exception_type,
-    before_sleep_log,
 )
 
 logger = logging.getLogger(__name__)
@@ -29,7 +29,7 @@ logger = logging.getLogger(__name__)
     before_sleep=before_sleep_log(logger, logging.WARNING),
     reraise=True,
 )
-def consultar_cep(cep: str) -> Dict:
+def consultar_cep(cep: str) -> dict:
     """
     Query address information by CEP from the ViaCEP API.
     
@@ -66,28 +66,28 @@ def consultar_cep(cep: str) -> Dict:
     """
     # Remove non-numeric characters from CEP
     cep_limpo = re.sub(r'[^0-9]', '', cep)
-    
+
     if len(cep_limpo) != 8:
         raise ValueError(f"CEP must have 8 digits. Received: {cep}")
-    
+
     # Build ViaCEP API URL
     url = f"https://viacep.com.br/ws/{cep_limpo}/json/"
-    
+
     logger.info(f"Querying CEP: {cep_limpo}")
-    
+
     # Make request to the API
     response = requests.get(url, timeout=10)
     response.raise_for_status()
-    
+
     # Parse JSON response
     dados = response.json()
-    
+
     # ViaCEP returns {"erro": true} when CEP does not exist
     if "erro" in dados and dados["erro"]:
         raise ValueError(f"CEP {cep} not found")
-    
+
     logger.info(f"CEP {cep_limpo} found: {dados.get('logradouro', 'N/A')}, {dados.get('localidade', 'N/A')}/{dados.get('uf', 'N/A')}")
-    
+
     return dados
 
 
@@ -117,10 +117,10 @@ def formatar_cep(cep: str) -> str:
     """
     # Remove non-numeric characters
     cep_limpo = re.sub(r'[^0-9]', '', cep)
-    
+
     if len(cep_limpo) != 8:
         raise ValueError(f"CEP must have 8 digits. Received: {cep}")
-    
+
     # Format: 12345-678
     return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
 
@@ -185,21 +185,21 @@ def validate_cep_format(value: str | None) -> str | None:
     """
     if value is None:
         return value
-    
+
     # Remove leading/trailing whitespace
     value = value.strip()
-    
+
     # Remove non-numeric characters
     cep_limpo = re.sub(r'[^0-9]', '', value)
-    
+
     # Brazilian CEP has 8 digits
     if len(cep_limpo) != 8:
         raise ValueError("CEP must have 8 digits")
-    
+
     # Format: 12345-678
     return f"{cep_limpo[:5]}-{cep_limpo[5:]}"
 
-def extrair_dados_endereco(dados_cep: Dict) -> Dict:
+def extrair_dados_endereco(dados_cep: dict) -> dict:
     """
     Extract and format ViaCEP data to the format used in the Patient model.
     
@@ -240,7 +240,7 @@ def extrair_dados_endereco(dados_cep: Dict) -> Dict:
         "state": dados_cep.get("uf", ""),
         "cep": dados_cep.get("cep", ""),
     }
-    
+
     # Only include fields with non-empty values
     # This ensures empty strings don't fail validation (e.g., state must be valid UF)
     return {key: value for key, value in field_mapping.items() if value}
@@ -253,17 +253,17 @@ if __name__ == "__main__":
         level=logging.INFO,
         format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
     )
-    
+
     print("=" * 60)
     print("ViaCEP Library Test")
     print("=" * 60)
     print()
-    
+
     # Test 1: Query valid CEP
     print("Test 1: Query valid CEP (01310-100)")
     try:
         dados = consultar_cep("01310-100")
-        print(f"✅ CEP found!")
+        print("✅ CEP found!")
         print(f"   Street: {dados['logradouro']}")
         print(f"   Neighborhood: {dados['bairro']}")
         print(f"   City: {dados['localidade']}")
@@ -272,13 +272,13 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"❌ Error: {e}")
         print()
-    
+
     # Test 2: Format CEP
     print("Test 2: Format CEP without hyphen")
     cep_formatado = formatar_cep("01310100")
     print(f"✅ '01310100' → '{cep_formatado}'")
     print()
-    
+
     # Test 3: Validate format
     print("Test 3: Validate formats")
     print(f"   '01310-100' valid? {validar_formato_cep('01310-100')}")
@@ -286,13 +286,13 @@ if __name__ == "__main__":
     print(f"   '123' valid? {validar_formato_cep('123')}")
     print(f"   'ABCDEFGH' valid? {validar_formato_cep('ABCDEFGH')}")
     print()
-    
+
     # Test 4: Extract data for Patient
     print("Test 4: Extract data for Patient model")
     try:
         dados = consultar_cep("01310-100")
         endereco = extrair_dados_endereco(dados)
-        print(f"✅ Data extracted:")
+        print("✅ Data extracted:")
         print(f"   street: {endereco['street']}")
         print(f"   city: {endereco['city']}")
         print(f"   state: {endereco['state']}")
@@ -301,17 +301,17 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"❌ Error: {e}")
         print()
-    
+
     # Test 5: Invalid CEP
     print("Test 5: Query invalid CEP (00000-000)")
     try:
         dados = consultar_cep("00000-000")
-        print(f"❌ Should not have found it!")
+        print("❌ Should not have found it!")
     except ValueError as e:
         print(f"✅ Expected error caught: {e}")
     except Exception as e:
         print(f"❌ Unexpected error: {e}")
-    
+
     print()
     print("=" * 60)
     print("Tests completed!")

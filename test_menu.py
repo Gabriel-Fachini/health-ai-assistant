@@ -1,7 +1,7 @@
 """Quick test of the interactive menu."""
 
 from mock_data import MOCK_DOCTORS
-from ui import print_doctors_table, interactive_doctor_selection
+from ui import interactive_doctor_selection, print_doctors_table
 
 # Display the doctors table
 print_doctors_table(MOCK_DOCTORS)
