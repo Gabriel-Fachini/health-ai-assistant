@@ -1,30 +1,29 @@
-# Health AI Assistant 🏥
+# Health AI Assistant
 
 [![CI](https://github.com/Gabriel-Fachini/health-ai-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Gabriel-Fachini/health-ai-assistant/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/Gabriel-Fachini/health-ai-assistant/branch/main/graph/badge.svg)](https://codecov.io/gh/Gabriel-Fachini/health-ai-assistant)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 An intelligent, conversational AI agent for medical appointment scheduling that provides a natural, human-like interaction experience. Built with a provider-agnostic LLM architecture using LiteLLM, featuring robust data validation with Pydantic, and resilient API handling via Tenacity.
 
-## 📋 Overview
+## Overview
 
 This Health AI Assistant simulates a professional medical receptionist, guiding patients through the appointment booking process in a structured yet conversational manner. The agent collects patient information, validates addresses (with ViaCEP for Brazilian addresses and Google Maps for international), presents available doctors and time slots, and confirms appointments — all through natural language interaction.
 
-## ✨ Key Features
+## Key Features
 
-- **🤖 Intelligent Conversation Flow**: State machine-driven data collection following a natural receptionist-patient interaction pattern
-- **🌍 Provider-Agnostic LLM**: LiteLLM integration allows switching between OpenAI, Anthropic, Google, Ollama, and other providers
-- **📍 Address Validation**: Real-time validation using ViaCEP (Brazil) and Google Maps API (international)
-- **👨‍⚕️ Doctor Selection**: Interactive menu system for selecting healthcare providers and appointment times
-- **💾 Progressive Data Collection**: Saves information incrementally, allowing users to provide data in any format
-- **🎨 Rich Terminal UI**: Beautiful colored interface with loading indicators and formatted tables
-- **✅ Robust Validation**: Pydantic-based validation for all patient data with custom validators
-- **🔄 Automatic Retry**: Tenacity-powered exponential backoff for API failures (rate limits, timeouts, 5xx errors)
-- **🛡️ State Machine Control**: Programmatic guardrails prevent skipping steps, reducing LLM non-determinism
-- **🧪 Comprehensive Testing**: 87 automated tests with pytest, mocked external APIs, and CI/CD integration
+- **Intelligent Conversation Flow** — State machine-driven data collection following a natural receptionist-patient interaction pattern
+- **Provider-Agnostic LLM** — LiteLLM integration allows switching between OpenAI, Anthropic, Google, Ollama, and other providers
+- **Address Validation** — Real-time validation using ViaCEP (Brazil) and Google Maps API (international)
+- **Doctor Selection** — Interactive menu system for selecting healthcare providers and appointment times
+- **Progressive Data Collection** — Saves information incrementally, allowing users to provide data in any format
+- **Rich Terminal UI** — Beautiful colored interface with loading indicators and formatted tables
+- **Robust Validation** — Pydantic-based validation for all patient data with custom validators
+- **Automatic Retry** — Tenacity-powered exponential backoff for API failures (rate limits, timeouts, 5xx errors)
+- **State Machine Control** — Programmatic guardrails prevent skipping steps, reducing LLM non-determinism
+- **Comprehensive Testing** — 87 automated tests with pytest, mocked external APIs, and CI/CD integration
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 | Library | Purpose | Why This Choice |
 |---------|---------|-----------------|
@@ -45,7 +44,7 @@ This Health AI Assistant simulates a professional medical receptionist, guiding 
 | **Pydantic over raw dicts** | Type safety, validation on assignment, clear error messages |
 | **Tenacity over custom retry** | Battle-tested, configurable, handles edge cases |
 
-## 🏗️ Architecture
+## Architecture
 
 ```mermaid
 flowchart TB
@@ -105,7 +104,7 @@ stateDiagram-v2
 
 Each stage validates required fields before allowing progression — the LLM cannot skip steps.
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 health-ai-assistant/
@@ -134,7 +133,7 @@ health-ai-assistant/
 └── LICENSE                      # MIT License
 ```
 
-## 🚀 Getting Started
+## Getting Started
 
 ### Prerequisites
 
@@ -184,7 +183,7 @@ health-ai-assistant/
 poetry run python main.py
 ```
 
-## 💬 Usage
+## Usage
 
 ### Special Commands
 
@@ -206,7 +205,7 @@ poetry run python main.py
 
 ```
 ╭─────────────────────────────────────────────────╮
-│ Welcome to Health AI Assistant! 🏥              │
+│ Welcome to Health AI Assistant!                 │
 ╰─────────────────────────────────────────────────╯
 
 You: Hi, I'd like to schedule an appointment
@@ -222,7 +221,7 @@ You: Persistent headaches for the past week
 Assistant: I understand. Let me get your address for our records...
 ```
 
-## 🧪 Testing
+## Testing
 
 The project includes 87 automated tests with comprehensive coverage:
 
@@ -251,7 +250,7 @@ poetry run pytest tests/test_handlers.py
 
 All external APIs (LiteLLM, ViaCEP, Google Maps) are mocked in tests.
 
-## 🔧 Development
+## Development
 
 ### Code Quality
 
@@ -287,7 +286,7 @@ GitHub Actions runs on every push and PR:
 2. **Type Check** — Mypy static analysis
 3. **Test** — Pytest with coverage → Codecov
 
-## 📊 Configuration
+## Configuration
 
 ### Environment Variables
 
@@ -311,24 +310,24 @@ def setup_logging(level: int = logging.WARNING) -> None:
     ...
 ```
 
-## ⚠️ Known Limitations
+## Known Limitations
 
 - **Terminal-based**: CLI-only interface (extensible to web)
 - **Mock data**: Uses mock doctors/appointments (ready for database integration)
 - **API costs**: Uses external APIs with rate limits (retry logic handles gracefully)
 
-## 👤 Author
+## Author
 
 **Gabriel Fachini**
 
 - Email: gabriel.fm.fachini@gmail.com
 - GitHub: [@Gabriel-Fachini](https://github.com/Gabriel-Fachini)
 
-## 📄 License
+## License
 
 This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [OpenAI](https://openai.com/) for GPT models
 - [Anthropic](https://www.anthropic.com/) for Claude models
